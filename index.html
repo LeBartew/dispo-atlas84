@@ -556,6 +556,7 @@ document.addEventListener('input', function (e) { if (e.target.id === 'an-q') dr
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'lg-pin') ACT.login(); });
 
 /* ---------- Démarrage ---------- */
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 if (CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('COLLEZ') !== 0) {
   var base = location.pathname.replace(/[^\/]*$/, '');
