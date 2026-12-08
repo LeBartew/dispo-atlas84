@@ -126,7 +126,7 @@ nav button.on{color:var(--rouge);font-weight:700}
 (function () {
 'use strict';
 var CFG = window.CFG || {};
-var S = { ann: [], token: null, me: null, tab: 'dispos', dm: null, dmData: {}, ed: null, gv: 'jour', gd: null, gc: '', gy: null, centres: [], agents: [], fy: null, fid: '', nbAl: -1, busy: false };
+var S = { osOk: false, osErr: '', ann: [], token: null, me: null, tab: 'dispos', dm: null, dmData: {}, ed: null, gv: 'jour', gd: null, gc: '', gy: null, centres: [], agents: [], fy: null, fid: '', nbAl: -1, busy: false };
 var JOURS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 var GRADES = ['Sapeur 2e classe', 'Sapeur 1re classe', 'Caporal', 'Caporal-chef', 'Sergent', 'Sergent-chef', 'Adjudant', 'Adjudant-chef', 'Lieutenant', 'Capitaine', 'Commandant', 'Lieutenant-colonel', 'Colonel', 'Infirmier', 'Médecin', 'Pharmacien', 'PATS'];
@@ -432,7 +432,7 @@ function notifCard() {
   else msg = s.ios && !s.standalone ? 'Sur iPhone/iPad : touchez Partager (carré avec flèche), puis « Sur l\'écran d\'accueil ». Ouvrez ensuite l\'application depuis la nouvelle icône et revenez ici pour activer les notifications.' : 'Ce navigateur ne gère pas les notifications. Utilisez Chrome (Android) ou Safari (iPhone).';
   if (s.st === 'default') btn = '<button class="btn primary big" data-act="notifOn">🔔 Activer les notifications</button>';
   if (s.st === 'granted') btn = '<button class="btn big" data-act="notifTest">📨 Envoyer une notification de test</button>';
-  return '<div class="card"><h3>🔔 Notifications d\'alerte</h3><p class="hint" style="margin:0 0 10px">' + msg + '</p>' + btn + '</div>';
+  return '<div class="card"><h3>🔔 Notifications d\'alerte</h3><p class="hint" style="margin:0 0 10px">' + msg + '</p>' + btn + '<p></p><button class="btn small" data-act="notifDiag">🔍 Diagnostic</button></div>';
 }
 
 /* ---------- Gestion des agents ---------- */
@@ -472,7 +472,18 @@ var ACT = {
   notifOn: function () {
     var OS = window.OneSignal;
     if (!OS || !OS.Notifications) { toast('Notifications indisponibles (OneSignal non chargé ou non configuré).', true); return; }
-    OS.Notifications.requestPermission().then(function () { return OS.login(S.me.id); }).then(function () { if (S.tab === 'fiche') viewFiche(S.fid); }).catch(function () { toast('Activation impossible.', true); });
+    OS.Notifications.requestPermission().then(function () { try { return OS.User.PushSubscription.optIn(); } catch (e) { return null; } }).then(function () { return OS.login(S.me.id); }).then(function () { if (S.tab === 'fiche') viewFiche(S.fid); }).catch(function () { toast('Activation impossible.', true); });
+  },
+  notifDiag: function () {
+    var OS = window.OneSignal, s = notifState(), L = [], ok = CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('COLLEZ') !== 0;
+    L.push(['Adresse du site', location.origin + location.pathname]);
+    L.push(['Mode', s.standalone ? 'application installée' : 'navigateur']);
+    L.push(['Autorisation du navigateur', s.st === 'granted' ? 'accordée' : s.st === 'denied' ? 'REFUSÉE' : s.st === 'default' ? 'pas encore demandée' : 'non gérée']);
+    L.push(['App ID renseigné', ok ? 'oui (' + CFG.ONESIGNAL_APP_ID.slice(0, 8) + '…)' : 'NON']);
+    L.push(['OneSignal chargé', OS ? 'oui' : 'NON']);
+    L.push(['Initialisation', S.osOk ? 'réussie' : (S.osErr || 'non terminée')]);
+    try { if (OS && OS.User) { var ps = OS.User.PushSubscription; L.push(['Abonnement du téléphone', ps.id ? 'oui (' + String(ps.id).slice(0, 8) + '…)' : 'AUCUN']); L.push(['Notifications acceptées', ps.optedIn ? 'oui' : 'NON']); L.push(['Identifiant lié à l\'agent', OS.User.externalId ? 'oui' : 'NON']); } } catch (e) {}
+    openSheet('<h2>Diagnostic des notifications</h2>' + L.map(function (r) { return '<div class="li" style="cursor:default"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '<p class="hint">Si une ligne est en MAJUSCULES ou rouge dans votre cas, envoyez une capture de cet écran.</p><p></p><button class="btn primary big" data-act="closeSheet">Fermer</button>');
   },
   notifTest: function () { guard(function () { return api('testerPush').then(function (r) { toast(r.info, !r.ok); }); }); },
   tab: function (t) { go(t.getAttribute('data-tab')); },
@@ -561,7 +572,8 @@ window.OneSignalDeferred = window.OneSignalDeferred || [];
 if (CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('COLLEZ') !== 0) {
   var base = location.pathname.replace(/[^\/]*$/, '');
   window.OneSignalDeferred.push(function (OS) {
-    return OS.init({ appId: CFG.ONESIGNAL_APP_ID, serviceWorkerPath: base.slice(1) + 'push/OneSignalSDKWorker.js', serviceWorkerParam: { scope: base + 'push/' }, notifyButton: { enable: false }, allowLocalhostAsSecureOrigin: true });
+    return OS.init({ appId: CFG.ONESIGNAL_APP_ID, serviceWorkerPath: base.slice(1) + 'push/OneSignalSDKWorker.js', serviceWorkerParam: { scope: base + 'push/' }, notifyButton: { enable: false }, allowLocalhostAsSecureOrigin: true })
+      .then(function () { S.osOk = true; }).catch(function (e) { S.osErr = String((e && e.message) || e); });
   });
 }
 function erreurAmorce(titre, texte) {
