@@ -7,22 +7,31 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Dispo Pilotes">
+<meta name="apple-mobile-web-app-title" content="ATLAS84">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Dispo Télépilotes SP</title>
+<title>ATLAS84</title>
 <script src="config.js"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <style>
-:root{--rouge:#b3261e;--rouge2:#8c1d18;--fond:#f4f1ee;--carte:#fff;--txt:#1d1b1a;--gris:#6b6560;--ligne:#e3ddd8;--vert:#1e8e3e;--vert-bg:#e6f4ea;--non:#c5221f;--non-bg:#fce8e6;--ambre:#f2a60c}
+:root{--rouge:#b3261e;--rouge2:#8c1d18;--fond:#f4f1ee;--carte:#fff;--txt:#1d1b1a;--gris:#6b6560;--ligne:#e3ddd8;--vert:#1e8e3e;--vert-bg:#e6f4ea;--non:#c5221f;--non-bg:#fce8e6;--ambre:#f2a60c;--orange:#d96c00}
 @media (prefers-color-scheme:dark){:root{--fond:#171413;--carte:#221e1c;--txt:#f1ece8;--gris:#a79f98;--ligne:#3a3330;--vert-bg:#16301f;--non-bg:#3a1a18;--vert:#34a853}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0}
 body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--txt);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--rouge);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-header b{font-size:17px}
+header b{font-size:18px;letter-spacing:.04em}
+.hl{display:flex;align-items:center;gap:10px;min-width:0}
+.hmenu{position:relative;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:44px;height:40px;border-radius:10px;cursor:pointer}
+.hmenu .bh{top:-5px;left:auto;right:-5px}
+.menu{position:fixed;top:calc(56px + env(safe-area-inset-top));left:8px;z-index:8;min-width:240px;max-width:calc(100vw - 16px);background:var(--carte);border:1px solid var(--ligne);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:6px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--txt);font:inherit;font-size:16px;padding:12px;border-radius:10px;text-align:left;cursor:pointer}
+.mi span{font-size:20px;width:26px;text-align:center}
+.mi.on{background:var(--fond);color:var(--rouge);font-weight:700}
+.mi.sep{border-top:1px solid var(--ligne);border-radius:0 0 10px 10px;margin-top:4px;color:var(--gris)}
+.bdg.bm{position:static;margin-left:auto}
 header small{opacity:.9;font-size:12px;text-align:right}
 main{padding:12px;max-width:720px;margin:0 auto}
 .card{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -49,12 +58,26 @@ input[type=checkbox],input[type=radio]{width:auto}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal .dh{text-align:center;font-size:12px;color:var(--gris)}
 .day{border:1px solid var(--ligne);background:var(--fond);color:var(--txt);border-radius:9px;min-height:50px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:inherit;cursor:pointer}
-.day span{font-size:15px;font-weight:600}.day small{font-size:11px;min-height:13px}
+.day span{font-size:15px;font-weight:600}.day small{font-size:11px;min-height:13px;white-space:nowrap;letter-spacing:-.3px}
 .day.l1{background:color-mix(in srgb,var(--vert) 22%,var(--fond))}
 .day.l2{background:color-mix(in srgb,var(--vert) 45%,var(--fond))}
 .day.l3{background:color-mix(in srgb,var(--vert) 70%,var(--fond));color:#fff}
 .day.l4{background:var(--vert);color:#fff}
+.day.dom2{background:color-mix(in srgb,var(--orange) 50%,var(--fond))}
+.day.dom4{background:color-mix(in srgb,var(--non) 50%,var(--fond))}
 .day.today{outline:2px solid var(--rouge);outline-offset:1px}
+.mb{display:grid;grid-template-columns:repeat(24,1fr);width:100%;height:4px;border-radius:2px;overflow:hidden;background:rgba(128,128,128,.28)}
+.mb i{display:block}
+.s1{--c:var(--vert)}.s2,.s3{--c:var(--orange)}.s4{--c:var(--non)}
+.mb i.s1,.mb i.s2,.mb i.s3,.mb i.s4{background:var(--c)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--ligne)}
+.dot.s1,.dot.s2,.dot.s3,.dot.s4{background:var(--c)}
+.chip.brush.on{background:var(--txt);border-color:var(--txt);color:var(--carte)}
+.hb small{display:block;font-size:9px;font-weight:700;line-height:1}
+.hb.s1,.hb.s2,.hb.s3,.hb.s4{background:var(--c);border-color:var(--c);color:#fff}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--gris);margin-top:10px}
+.ff{width:100%;height:78vh;min-height:560px;border:1px solid var(--ligne);border-radius:14px;background:#fff}
+.quick .row{gap:8px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--gris);margin-top:10px;align-items:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px;border:1px solid var(--ligne)}
 .hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
@@ -65,7 +88,7 @@ input[type=checkbox],input[type=radio]{width:auto}
 .chip.on{background:var(--rouge);border-color:var(--rouge);color:#fff}
 .tabs2{display:flex;gap:6px;margin-bottom:10px}.tabs2 .chip{flex:1;text-align:center}
 .strip{display:grid;grid-template-columns:repeat(24,1fr);gap:1px}
-.strip i{height:16px;background:var(--ligne);border-radius:2px}.strip i.on{background:var(--vert)}.strip i.now{outline:2px solid var(--rouge);z-index:1}
+.strip i{height:16px;background:var(--ligne);border-radius:2px}.strip i.s1,.strip i.s2,.strip i.s3,.strip i.s4{background:var(--c)}.strip i.now{outline:2px solid var(--rouge);z-index:1}
 .strip.hd i{height:auto;background:none;font-size:8.5px;text-align:center;color:var(--gris);font-style:normal}
 .strip.cnt i{height:22px;font-size:11px;font-style:normal;text-align:center;line-height:22px;color:var(--txt);background:var(--non-bg)}
 .strip.cnt i.p{background:var(--vert);color:#fff;font-weight:700}
@@ -96,10 +119,10 @@ a{color:var(--rouge)}
 .li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--ligne);cursor:pointer}
 .li:first-child{border-top:0}.li small{color:var(--gris);display:block}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--carte);border-top:1px solid var(--ligne);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;color:var(--gris);font:inherit;font-size:11px;padding:8px 2px 6px;position:relative;cursor:pointer}
+nav button{flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:var(--gris);font:inherit;font-size:11px;padding:8px 2px 6px;position:relative;cursor:pointer}
 nav button span{display:block;font-size:21px;line-height:1.1}
 nav button.on{color:var(--rouge);font-weight:700}
-.bdg{position:absolute;top:2px;left:calc(50% + 6px);background:var(--non);color:#fff;border-radius:999px;font-size:11px;min-width:18px;padding:1px 5px;font-weight:700}
+.bdg{font-style:normal;position:absolute;top:2px;left:calc(50% + 6px);background:var(--non);color:#fff;border-radius:999px;font-size:11px;min-width:18px;padding:1px 5px;font-weight:700}
 .srch{margin-bottom:10px}
 .cat{margin-bottom:12px}
 .cat-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 2px 6px}
@@ -169,7 +192,7 @@ function closeSheet() { $('#sheet').hidden = true; $('#sheet-c').innerHTML = '';
 /* ---------- Connexion ---------- */
 function showLogin() {
   S.token = null; S.me = null;
-  $('#app').innerHTML = '<div class="login"><div class="logo">🚁</div><h1>Dispo Télépilotes</h1><p class="sub">Sapeurs-pompiers</p><div class="card">' +
+  $('#app').innerHTML = '<div class="login"><div class="logo">🚁</div><h1>ATLAS84</h1><p class="sub">Disponibilités télépilotes · Sapeurs-pompiers</p><div class="card">' +
     '<label>Adresse e-mail</label><input id="lg-email" type="email" inputmode="email" autocomplete="username" value="' + esc(ls('email')) + '">' +
     '<label>Code PIN</label><input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password">' +
     '<p></p><button class="btn primary big" data-act="login">Se connecter</button>' +
@@ -177,10 +200,13 @@ function showLogin() {
 }
 function logout() { ls('token', null); stopTimers(); os(function (OS) { return OS.logout(); }); showLogin(); }
 function start() {
-  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['fiche', '👤', 'Fiche']];
+  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['rapport', '📝', 'Rapport'], ['fiche', '👤', 'Fiche']];
   if (S.me.role === 'RESPONSABLE') tabs.push(['gestion', '⚙️', 'Gestion']);
-  $('#app').innerHTML = '<header><b>🚁 Dispo Télépilotes</b><small>' + esc(S.me.grade + ' ' + S.me.nom) + '<br>' + esc(S.me.centre) + (S.me.role === 'RESPONSABLE' ? ' · Resp.' : '') + '</small></header><main id="view"></main><nav>' +
-    tabs.map(function (t) { return '<button data-act="tab" data-tab="' + t[0] + '" id="nv-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg" id="bdg" hidden></em>' : '') + '</button>'; }).join('') + '</nav>';
+  var bas = ['dispos', 'global', 'alertes', 'annuaire', 'rapport'];
+  $('#app').innerHTML = '<header><div class="hl"><button class="hmenu" data-act="menu" aria-label="Menu" aria-expanded="false">☰<em class="bdg bh" id="bdg-h" hidden></em></button><b>ATLAS84</b></div><small>' + esc(S.me.grade + ' ' + S.me.nom) + '<br>' + esc(S.me.centre) + (S.me.role === 'RESPONSABLE' ? ' · Resp.' : '') + '</small></header>' +
+    '<div class="menu" id="menu" hidden>' + tabs.map(function (t) { return '<button class="mi" data-act="tab" data-tab="' + t[0] + '" id="mn-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg bm" id="bdg-m" hidden></em>' : '') + '</button>'; }).join('') + '<button class="mi sep" data-act="logout"><span>🚪</span>Se déconnecter</button></div>' +
+    '<main id="view"></main><nav>' +
+    tabs.filter(function (t) { return bas.indexOf(t[0]) >= 0; }).map(function (t) { return '<button data-act="tab" data-tab="' + t[0] + '" id="nv-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg" id="bdg" hidden></em>' : '') + '</button>'; }).join('') + '</nav>';
   api('getCentres').then(function (c) { S.centres = c; }).catch(function () {});
   api('compteurAlertes').then(function (n) { S.nbAl = n; setBadge(n); go(n > 0 || location.hash === '#alertes' ? 'alertes' : 'dispos'); }).catch(function () { go(location.hash === '#alertes' ? 'alertes' : 'dispos'); });
   os(function (OS) { return OS.login(S.me.id); });
@@ -188,12 +214,15 @@ function start() {
 }
 function go(tab) {
   S.tab = tab;
+  closeMenu();
   [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.classList.toggle('on', b.id === 'nv-' + tab); });
+  [].forEach.call(document.querySelectorAll('.mi[data-tab]'), function (b) { b.classList.toggle('on', b.id === 'mn-' + tab); });
   window.scrollTo(0, 0);
-  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
+  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, rapport: viewRapport, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
 }
 var pollT = null, alT = null;
-function setBadge(n) { var b = $('#bdg'); if (!b) return; b.hidden = !(n > 0); b.textContent = n; }
+function setBadge(n) { ['bdg', 'bdg-h', 'bdg-m'].forEach(function (id) { var b = document.getElementById(id); if (!b) return; b.hidden = !(n > 0); b.textContent = n; }); }
+function closeMenu() { var m = $('#menu'); if (m) m.hidden = true; var b = $('.hmenu'); if (b) b.setAttribute('aria-expanded', 'false'); }
 function poll() {
   if (!S.token || document.hidden) return;
   api('compteurAlertes').then(function (n) {
@@ -209,41 +238,57 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 function viewDispos() {
   var n = new Date();
   if (!S.dm) S.dm = { y: n.getFullYear(), m: n.getMonth() };
-  $('#view').innerHTML = '<div class="quick"><button class="btn primary big" data-act="ceSoir">⚡ Ce soir 19h → demain 6h</button><button class="btn big" data-act="plage">＋ Plage horaire / récurrence</button></div><div id="cal"><p class="hint center">Chargement…</p></div>';
+  $('#view').innerHTML = '<div class="quick"><button class="btn primary big" data-act="ceSoir">⚡ Ce soir 19h → demain 6h</button><div class="row"><button class="btn big" data-act="plage">＋ Plage / récurrence</button><button class="btn big" data-act="conges">🏖️ Congés</button></div></div><div id="cal"><p class="hint center">Chargement…</p></div>';
   loadMois();
 }
 function loadMois() { api('getMois', S.dm.y, S.dm.m + 1).then(function (d) { S.dmData = d; drawMois(); }).catch(fail); }
+function cptMasque(m) { var c = { '1': 0, '2': 0, '3': 0, '4': 0 }; if (m) for (var i = 0; i < m.length; i++) if (c[m[i]] !== undefined) c[m[i]]++; return c; }
+function resumeJour(m) {
+  var c = cptMasque(m), o = c['2'] + c['3'], max = Math.max(c['1'], o, c['4']);
+  if (!max) return { cls: 'l0', txt: '' };
+  if (c['4'] === max) return { cls: 'dom4', txt: '✕' + c['4'] + 'h' };
+  if (o === max) return { cls: 'dom2', txt: (c['2'] >= c['3'] ? 'A' : 'G') + ' ' + o + 'h' };
+  return { cls: 'l' + lvl(c['1']), txt: c['1'] + 'h' };
+}
 function drawMois() {
   var y = S.dm.y, m = S.dm.m, off = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), today = iso(new Date());
   var h = '<div class="card"><div class="mnav"><button class="ib" data-act="mois" data-d="-1">‹</button><b>' + MOIS[m] + ' ' + y + '</b><button class="ib" data-act="mois" data-d="1">›</button></div><div class="cal">';
   ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (x) { h += '<div class="dh">' + x + '</div>'; });
   for (var i = 0; i < off; i++) h += '<i></i>';
   for (var d = 1; d <= nd; d++) {
-    var ds = y + '-' + pad(m + 1) + '-' + pad(d), n = nbh(S.dmData[ds]);
-    h += '<button class="day l' + lvl(n) + (ds === today ? ' today' : '') + '" data-act="jour" data-date="' + ds + '"><span>' + d + '</span><small>' + (n ? n + 'h' : '') + '</small></button>';
+    var ds = y + '-' + pad(m + 1) + '-' + pad(d), mk = S.dmData[ds], r = resumeJour(mk);
+    h += '<button class="day ' + r.cls + (ds === today ? ' today' : '') + '" data-act="jour" data-date="' + ds + '"><span>' + d + '</span><small>' + r.txt + '</small><div class="mb">' +
+      (mk || new Array(25).join('0')).split('').map(function (v) { return '<i class="s' + v + '"></i>'; }).join('') + '</div></button>';
   }
-  h += '</div><div class="legend"><span><i style="background:var(--fond)"></i>aucune</span><span><i style="background:color-mix(in srgb,var(--vert) 45%,var(--fond))"></i>partielle</span><span><i style="background:var(--vert)"></i>24h</span><span>Touchez un jour pour le détail heure par heure.</span></div></div>';
+  h += '</div><div class="legend2"><span><i class="dot s1"></i>Disponible</span><span><i class="dot s2"></i>Astreinte (A) / Garde CIS (G)</span><span><i class="dot s4"></i>Indisponible (✕)</span></div><p class="hint">Touchez un jour pour le détail heure par heure. La barre sous le numéro montre les 24 heures.</p></div>';
   var el = $('#cal'); if (el) el.innerHTML = h;
 }
+var BROSSES = [['1', 'Disponible'], ['2', 'Astreinte'], ['3', 'Garde CIS'], ['4', 'Indisponible (congés)'], ['0', 'Effacer']];
+var LETTRE = { '2': 'A', '3': 'G', '4': '✕' };
 function drawEditor() {
-  var e = S.ed, h = '<h2>' + longDate(e.date) + '</h2><p class="hint">Chaque case = l\'heure qui commence (ex. 19h = 19h→20h). Vert = disponible.</p><div class="hgrid">';
-  for (var i = 0; i < 24; i++) h += '<button class="hb' + (e.mask[i] === '1' ? ' on' : '') + '" data-act="hr" data-h="' + i + '">' + i + 'h</button>';
-  h += '</div><div class="chips"><button class="chip" data-act="edp" data-p="all">Toute la journée</button><button class="chip" data-act="edp" data-p="none">Aucune</button><button class="chip" data-act="edp" data-p="soir">19h → minuit</button><button class="chip" data-act="edp" data-p="matin">minuit → 6h</button></div>' +
+  var e = S.ed, br = S.brush || '1';
+  var h = '<h2>' + longDate(e.date) + '</h2><p class="hint">1. Choisissez un statut. 2. Touchez les heures concernées (19h = de 19h à 20h).</p><div class="chips">' +
+    BROSSES.map(function (b) { return '<button class="chip brush' + (br === b[0] ? ' on' : '') + '" data-act="brush" data-b="' + b[0] + '"><i class="dot s' + b[0] + '"></i>' + b[1] + '</button>'; }).join('') + '</div><div class="hgrid">';
+  for (var i = 0; i < 24; i++) { var c = e.mask[i]; h += '<button class="hb s' + c + '" data-act="hr" data-h="' + i + '">' + i + 'h' + (LETTRE[c] ? '<small>' + LETTRE[c] + '</small>' : '') + '</button>'; }
+  h += '</div><p class="hint" style="margin:0 0 6px">Raccourcis (avec le statut choisi) :</p><div class="chips"><button class="chip" data-act="edp" data-p="all">Toute la journée</button><button class="chip" data-act="edp" data-p="soir">19h → minuit</button><button class="chip" data-act="edp" data-p="matin">minuit → 6h</button><button class="chip" data-act="edp" data-p="none">Tout effacer</button></div>' +
     '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="edSave">Enregistrer</button></div>';
   $('#sheet-c').innerHTML = h;
 }
-function plageForm(deb, fin, date) {
-  var o = '', f = '', i;
-  for (i = 0; i < 24; i++) o += '<option value="' + i + '"' + (i === deb ? ' selected' : '') + '>' + i + 'h</option>';
+function plageForm(deb, fin, date, o) {
+  o = o || {};
+  var op = '', f = '', i, st = o.statut || '1';
+  for (i = 0; i < 24; i++) op += '<option value="' + i + '"' + (i === deb ? ' selected' : '') + '>' + i + 'h</option>';
   for (i = 1; i <= 24; i++) f += '<option value="' + i + '"' + (i === fin ? ' selected' : '') + '>' + (i === 24 ? 'minuit (24h)' : i + 'h') + '</option>';
   var jours = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
-  openSheet('<h2>Ajouter une plage</h2><div class="chips"><button class="chip" data-act="preset" data-d="19" data-f="6">⚡ Nuit 19h→6h</button><button class="chip" data-act="preset" data-d="6" data-f="19">Jour 6h→19h</button><button class="chip" data-act="preset" data-d="0" data-f="24">24h/24</button></div>' +
+  var until = o.until || new Date().getFullYear() + '-12-31';
+  openSheet('<h2>' + (o.titre || 'Ajouter une plage') + '</h2><label>Statut</label><select id="pl-st">' +
+    BROSSES.map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === st ? ' selected' : '') + '>' + (b[0] === '0' ? 'Effacer (retirer le statut)' : b[1]) + '</option>'; }).join('') + '</select>' +
+    '<p></p><div class="chips"><button class="chip" data-act="preset" data-d="19" data-f="6">⚡ Nuit 19h→6h</button><button class="chip" data-act="preset" data-d="6" data-f="19">Jour 6h→19h</button><button class="chip" data-act="preset" data-d="0" data-f="24">24h/24</button></div>' +
     '<label>Date de début</label><input type="date" id="pl-date" value="' + date + '">' +
-    '<div class="row"><div><label>De</label><select id="pl-deb">' + o + '</select></div><div><label>À</label><select id="pl-fin">' + f + '</select></div></div>' +
+    '<div class="row"><div><label>De</label><select id="pl-deb">' + op + '</select></div><div><label>À</label><select id="pl-fin">' + f + '</select></div></div>' +
     '<p class="hint" id="pl-hint"></p>' +
-    '<div class="check"><label style="margin:0"><input type="radio" name="pl-val" value="1" checked> Je suis disponible</label></div><div class="check"><label style="margin:0"><input type="radio" name="pl-val" value="0"> Je retire ma disponibilité</label></div>' +
-    '<div class="check"><input type="checkbox" id="pl-rep"><label for="pl-rep" style="margin:0;color:inherit">🔁 Répéter chaque semaine</label></div>' +
-    '<div id="pl-repbox" hidden><label>Jours de la semaine</label><div class="chips">' + jours.map(function (j) { return '<button class="chip" data-act="pjour" data-j="' + j[0] + '">' + j[1] + '</button>'; }).join('') + '</div><label>Jusqu\'au (inclus)</label><input type="date" id="pl-until" value="' + new Date().getFullYear() + '-12-31"></div>' +
+    '<div class="check"><input type="checkbox" id="pl-rep"' + (o.rep ? ' checked' : '') + '><label for="pl-rep" style="margin:0;color:inherit">🔁 Répéter sur plusieurs jours</label></div>' +
+    '<div id="pl-repbox" hidden><label>Jours de la semaine</label><div class="chips">' + jours.map(function (j) { return '<button class="chip' + (o.alljours ? ' on' : '') + '" data-act="pjour" data-j="' + j[0] + '">' + j[1] + '</button>'; }).join('') + '<button class="chip" data-act="pall">Tous</button></div><label>Jusqu\'au (inclus)</label><input type="date" id="pl-until" value="' + until + '"></div>' +
     '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="plSave">Valider</button></div>');
   updHint();
 }
@@ -280,14 +325,14 @@ function loadJour() {
     var cnt = []; for (var h = 0; h < 24; h++) cnt.push(list.filter(function (a) { return a.masque[h] === '1'; }).length);
     var hd = '<div class="strip hd">' + cnt.map(function (_, i) { return '<i>' + i + '</i>'; }).join('') + '</div>';
     var html = '<div class="card"><div class="mnav"><button class="ib" data-act="gj" data-d="-1">‹</button><b>' + longDate(S.gd) + '</b><button class="ib" data-act="gj" data-d="1">›</button></div>' +
-      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles par heure</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
+      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles (vert) par heure</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
       '<p class="hint">' + (cnt.every(function (n) { return n > 0; }) ? '✅ 24h/24 couvert' : '⚠️ ' + cnt.filter(function (n) { return n === 0; }).length + ' heure(s) sans pilote') + '</p></div>';
     html += '<div class="card"><h3>Détail par agent (' + list.length + ')</h3>';
     if (!list.length) html += '<p class="hint">Aucun agent.</p>';
     list.forEach(function (a) {
-      html += '<div class="ag"><div class="nm"><span>' + nomAg(a) + '</span><small>' + esc(a.centre) + (a.tel ? ' · ' + fmtTel(a.tel) : '') + '</small></div><div class="strip">' + a.masque.split('').map(function (v, i) { return '<i class="' + (v === '1' ? 'on' : '') + (isToday && i === hn ? ' now' : '') + '"></i>'; }).join('') + '</div></div>';
+      html += '<div class="ag"><div class="nm"><span>' + nomAg(a) + '</span><small>' + esc(a.centre) + (a.tel ? ' · ' + fmtTel(a.tel) : '') + '</small></div><div class="strip">' + a.masque.split('').map(function (v, i) { return '<i class="' + (v !== '0' ? 's' + v : '') + (isToday && i === hn ? ' now' : '') + '"></i>'; }).join('') + '</div></div>';
     });
-    $('#gbody').innerHTML = html + '</div>';
+    $('#gbody').innerHTML = html + '<div class="legend2"><span><i class="dot s1"></i>Disponible</span><span><i class="dot s2"></i>Astreinte / Garde CIS</span><span><i class="dot s4"></i>Indisponible</span></div></div>';
   }).catch(fail);
 }
 function loadAnnee() {
@@ -323,7 +368,10 @@ function viewAlertes() {
 function loadAlertes() {
   api('getAlertes').then(function (r) {
     var resp = S.me.role === 'RESPONSABLE', box = $('#al-now');
-    if (box) box.innerHTML = '<div class="card"><h3>🟢 Disponibles maintenant (' + r.dispoMaintenant.length + ')</h3>' + (r.dispoMaintenant.length ? r.dispoMaintenant.map(function (a) { return '<div class="li" style="cursor:default"><span>' + esc(a.nom) + '<small>' + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') : '<p class="hint">Aucun pilote n\'a déclaré de disponibilité sur l\'heure en cours.</p>') + '</div>';
+    if (box) {
+      box.innerHTML = '<div class="card"><h3>🟢 Disponibles maintenant (' + r.dispoMaintenant.length + ')</h3>' + (r.dispoMaintenant.length ? r.dispoMaintenant.map(function (a) { return '<div class="li" style="cursor:default"><span>' + esc(a.nom) + '<small>' + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') : '<p class="hint">Aucun pilote n\'a déclaré de disponibilité sur l\'heure en cours.</p>') + '</div>' +
+        (r.particuliersMaintenant && r.particuliersMaintenant.length ? '<div class="card"><h3>🟠 En astreinte / garde CIS maintenant (' + r.particuliersMaintenant.length + ')</h3>' + r.particuliersMaintenant.map(function (a) { return '<div class="li" style="cursor:default"><span>' + esc(a.nom) + '<small>' + esc(a.statut) + ' · ' + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') + '</div>' : '');
+    }
     var h = '<h2>Alertes récentes</h2>';
     if (!r.alertes.length) h += '<div class="card"><p class="hint">Aucune alerte.</p></div>';
     r.alertes.forEach(function (a) {
@@ -385,6 +433,21 @@ function ctForm(c, cat) {
     (c.id ? '<p></p><button class="btn small" data-act="ctDel" data-id="' + esc(c.id) + '">🗑️ Supprimer ce numéro</button>' : '<p></p><button class="btn small" data-act="ctSave" data-id="" data-again="1">Enregistrer et en ajouter un autre</button>'));
 }
 
+/* ---------- Rapport (Google Form) ---------- */
+function viewRapport() {
+  $('#view').innerHTML = '<p class="hint center">Chargement…</p>';
+  api('getFormulaire').then(function (r) { S.form = r; drawRapport(); }).catch(fail);
+}
+function formEmbed(u) { return /^https:\/\/docs\.google\.com\/forms\//.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'embedded=true' : ''; }
+function drawRapport() {
+  var r = S.form, emb = formEmbed(r.url);
+  var h = '<div class="card"><h3>📝 Compte rendu d\'intervention</h3><p class="hint" style="margin:0 0 10px">À remplir après chaque intervention. Si le formulaire ne s\'affiche pas ci-dessous, ouvrez-le dans une nouvelle fenêtre.</p>' +
+    '<a class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="' + esc(r.url) + '" target="_blank" rel="noopener">↗ Ouvrir le formulaire</a>' +
+    (r.modifiable ? '<p></p><button class="btn small" data-act="formEdit">✏️ Modifier le lien du formulaire</button>' : '') + '</div>';
+  if (emb) h += '<iframe class="ff" src="' + esc(emb) + '" title="Formulaire de compte rendu" loading="lazy"></iframe>';
+  $('#view').innerHTML = h;
+}
+
 /* ---------- Fiche individuelle ---------- */
 function viewFiche(id) {
   S.fid = id || '';
@@ -403,6 +466,8 @@ function drawFiche(f) {
   h += '<div class="card"><h2>' + nomAg(a) + '</h2><div class="hint" style="margin:0">' + esc(a.centre) + '<br>' + fmtTel(a.tel) + ' · ' + esc(a.email) + '</div>' +
     '<label>Année</label><select id="fyear">' + yrs.map(function (y) { return '<option' + (String(y) === String(f.annee) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
   h += '<div class="card"><h3>Disponibilités données en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.heures + '</b><span>heures déclarées</span></div><div class="stat"><b>' + f.jours + '</b><span>jours avec dispo</span></div><div class="stat"><b>' + f.nuit + '</b><span>dont heures de nuit (19h–6h)</span></div><div class="stat"><b>' + f.avenir + '</b><span>heures à venir</span></div></div>';
+  var sx = f.statuts || {};
+  h += '<p class="hint">🟠 Astreinte : <b>' + (sx.astreinte || 0) + ' h</b> · Garde CIS : <b>' + (sx.garde || 0) + ' h</b> · 🔴 Indisponible : <b>' + (sx.indispo || 0) + ' h</b></p>';
   var max = Math.max.apply(null, f.mois.concat([1]));
   h += '<div class="bars">' + f.mois.map(function (v, i) { return '<div title="' + MOIS[i] + '"><span>' + (v || '') + '</span><em style="height:' + Math.round(v / max * 88) + '%"></em><span>' + MOIS[i].charAt(0).toUpperCase() + '</span></div>'; }).join('') + '</div><p class="hint center">Heures déclarées par mois</p></div>';
   h += '<div class="card"><h3>Alertes d\'intervention en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.alertes.total + '</b><span>reçues</span></div><div class="stat"><b style="color:var(--vert)">' + f.alertes.oui + '</b><span>réponses « disponible »</span></div><div class="stat"><b style="color:var(--non)">' + f.alertes.non + '</b><span>réponses « non dispo »</span></div><div class="stat"><b>' + f.alertes.sansReponse + '</b><span>sans réponse</span></div></div></div>';
@@ -469,6 +534,7 @@ function val(id) { var e = $('#' + id); return e ? e.value.trim() : ''; }
 var ACT = {
   login: function () { guard(function () { var em = val('lg-email'), pin = val('lg-pin'); return call('login', em, pin).then(function (r) { S.token = r.token; S.me = r.agent; ls('token', r.token); ls('email', em); start(); }); }); },
   logout: function () { logout(); },
+  menu: function (t) { var m = $('#menu'), open = m.hidden; m.hidden = !open; t.setAttribute('aria-expanded', open ? 'true' : 'false'); },
   notifOn: function () {
     var OS = window.OneSignal;
     if (!OS || !OS.Notifications) { toast('Notifications indisponibles (OneSignal non chargé ou non configuré).', true); return; }
@@ -489,20 +555,23 @@ var ACT = {
   tab: function (t) { go(t.getAttribute('data-tab')); },
   closeSheet: closeSheet,
   mois: function (t) { var d = +t.getAttribute('data-d'); S.dm.m += d; if (S.dm.m < 0) { S.dm.m = 11; S.dm.y--; } if (S.dm.m > 11) { S.dm.m = 0; S.dm.y++; } loadMois(); },
-  ceSoir: function () { guard(function () { return api('appliquerPlage', { date: iso(new Date()), debut: 19, fin: 6, valeur: true, repeter: false }).then(function () { toast('✅ Ajouté : ce soir 19h → demain 6h'); if (S.tab === 'dispos') loadMois(); }); }); },
+  ceSoir: function () { guard(function () { return api('appliquerPlage', { date: iso(new Date()), debut: 19, fin: 6, statut: '1', repeter: false }).then(function () { toast('✅ Ajouté : ce soir 19h → demain 6h'); if (S.tab === 'dispos') loadMois(); }); }); },
   plage: function () { plageForm(19, 6, iso(new Date())); },
+  conges: function () { var d = iso(new Date()); plageForm(0, 24, d, { statut: '4', rep: true, alljours: true, until: addDays(d, 6), titre: 'Congés / indisponibilité' }); },
+  pall: function () { var bs = document.querySelectorAll('#pl-repbox .chip[data-j]'), tout = [].every.call(bs, function (b) { return b.classList.contains('on'); }); [].forEach.call(bs, function (b) { b.classList.toggle('on', !tout); }); updHint(); },
+  brush: function (t) { S.brush = t.getAttribute('data-b'); drawEditor(); },
   preset: function (t) { $('#pl-deb').value = t.getAttribute('data-d'); $('#pl-fin').value = t.getAttribute('data-f'); updHint(); },
   pjour: function (t) { t.classList.toggle('on'); updHint(); },
   plSave: function () {
     guard(function () {
-      var rep = $('#pl-rep').checked, p = { date: val('pl-date'), debut: +val('pl-deb'), fin: +val('pl-fin'), valeur: document.querySelector('input[name=pl-val]:checked').value === '1', repeter: rep, jours: plJours(), jusqua: val('pl-until') };
+      var rep = $('#pl-rep').checked, p = { date: val('pl-date'), debut: +val('pl-deb'), fin: +val('pl-fin'), statut: val('pl-st'), repeter: rep, jours: plJours(), jusqua: val('pl-until') };
       if (!p.date) { toast('Choisissez une date.', true); return; }
       return api('appliquerPlage', p).then(function (r) { closeSheet(); toast('✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(); });
     });
   },
   jour: function (t) { var d = t.getAttribute('data-date'); S.ed = { date: d, mask: (S.dmData[d] || new Array(25).join('0')).split('') }; openSheet(''); drawEditor(); },
-  hr: function (t) { var i = +t.getAttribute('data-h'); S.ed.mask[i] = S.ed.mask[i] === '1' ? '0' : '1'; drawEditor(); },
-  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask; for (var i = 0; i < 24; i++) { if (p === 'all') m[i] = '1'; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 19) m[i] = '1'; else if (p === 'matin' && i < 6) m[i] = '1'; } drawEditor(); },
+  hr: function (t) { var i = +t.getAttribute('data-h'); var br = S.brush || '1'; S.ed.mask[i] = (br !== '0' && S.ed.mask[i] === br) ? '0' : br; drawEditor(); },
+  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 24; i++) { if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 19) m[i] = br; else if (p === 'matin' && i < 6) m[i] = br; } drawEditor(); },
   edSave: function () { guard(function () { return api('setMasqueJour', S.ed.date, S.ed.mask.join('')).then(function () { closeSheet(); toast('✅ Enregistré'); loadMois(); }); }); },
   gv: function (t) { S.gv = t.getAttribute('data-v'); viewGlobal(); },
   gj: function (t) { S.gd = addDays(S.gd, +t.getAttribute('data-d')); loadJour(); },
@@ -536,6 +605,11 @@ var ACT = {
     if (!nv || nv.trim() === old) return;
     guard(function () { return api('renommerCategorie', old, nv.trim()).then(function () { toast('Catégorie renommée'); viewAnnuaire(); }); });
   },
+  formEdit: function () {
+    var u = prompt('Collez le lien du Google Form (dans Google Forms : Envoyer, puis lien) :', S.form.url);
+    if (!u || !u.trim()) return;
+    guard(function () { return api('enregistrerFormulaire', u.trim()).then(function () { toast('✅ Lien enregistré'); viewRapport(); }); });
+  },
   agNew: function () { agForm(null); },
   agEdit: function (t) { var id = t.getAttribute('data-id'); agForm(S.agents.filter(function (a) { return a.id === id; })[0]); },
   agSave: function (t) {
@@ -552,6 +626,7 @@ var ACT = {
 };
 document.addEventListener('click', function (e) {
   if (e.target.id === 'sheet') { closeSheet(); return; }
+  if (!e.target.closest('#menu') && !e.target.closest('.hmenu')) closeMenu();
   var t = e.target.closest('[data-act]'); if (!t) return;
   var f = ACT[t.getAttribute('data-act')]; if (f) f(t, e);
 });
