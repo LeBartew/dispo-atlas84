@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dispo Pilotes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Dispo Télépilotes SP</title>
+<script src="config.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+:root{--rouge:#b3261e;--rouge2:#8c1d18;--fond:#f4f1ee;--carte:#fff;--txt:#1d1b1a;--gris:#6b6560;--ligne:#e3ddd8;--vert:#1e8e3e;--vert-bg:#e6f4ea;--non:#c5221f;--non-bg:#fce8e6;--ambre:#f2a60c}
+@media (prefers-color-scheme:dark){:root{--fond:#171413;--carte:#221e1c;--txt:#f1ece8;--gris:#a79f98;--ligne:#3a3330;--vert-bg:#16301f;--non-bg:#3a1a18;--vert:#34a853}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--txt);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--rouge);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:17px}
+header small{opacity:.9;font-size:12px;text-align:right}
+main{padding:12px;max-width:720px;margin:0 auto}
+.card{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:4px 0 10px}
+h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--gris);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--ligne);border-radius:10px;background:var(--fond);color:var(--txt)}
+textarea{min-height:90px;resize:vertical}
+input[type=checkbox],input[type=radio]{width:auto}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--txt);margin:10px 0}
+.btn{font:inherit;font-weight:600;border:1px solid var(--ligne);background:var(--carte);color:var(--txt);border-radius:12px;padding:12px 14px;cursor:pointer}
+.btn.big{width:100%;padding:15px;font-size:16px}
+.btn.primary{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.btn.oui{background:var(--vert);border-color:var(--vert);color:#fff;opacity:.75}
+.btn.non{background:var(--non);border-color:var(--non);color:#fff;opacity:.75}
+.btn.sel{opacity:1;outline:3px solid var(--txt);outline-offset:1px}
+.btn.small{padding:8px 10px;font-size:14px;font-weight:500}
+.btn:disabled{opacity:.5}
+.ib{font-size:22px;border:0;background:transparent;color:var(--txt);width:44px;height:40px;cursor:pointer}
+.quick{display:grid;gap:8px;margin-bottom:12px}
+.hint{color:var(--gris);font-size:13px;margin:8px 0 0}.center{text-align:center}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dh{text-align:center;font-size:12px;color:var(--gris)}
+.day{border:1px solid var(--ligne);background:var(--fond);color:var(--txt);border-radius:9px;min-height:50px;padding:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:inherit;cursor:pointer}
+.day span{font-size:15px;font-weight:600}.day small{font-size:11px;min-height:13px}
+.day.l1{background:color-mix(in srgb,var(--vert) 22%,var(--fond))}
+.day.l2{background:color-mix(in srgb,var(--vert) 45%,var(--fond))}
+.day.l3{background:color-mix(in srgb,var(--vert) 70%,var(--fond));color:#fff}
+.day.l4{background:var(--vert);color:#fff}
+.day.today{outline:2px solid var(--rouge);outline-offset:1px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--gris);margin-top:10px;align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px;border:1px solid var(--ligne)}
+.hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.hb{border:1px solid var(--ligne);background:var(--fond);color:var(--txt);border-radius:9px;padding:11px 0;font:inherit;font-weight:600;cursor:pointer}
+.hb.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--ligne);background:var(--fond);color:var(--txt);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.tabs2{display:flex;gap:6px;margin-bottom:10px}.tabs2 .chip{flex:1;text-align:center}
+.strip{display:grid;grid-template-columns:repeat(24,1fr);gap:1px}
+.strip i{height:16px;background:var(--ligne);border-radius:2px}.strip i.on{background:var(--vert)}.strip i.now{outline:2px solid var(--rouge);z-index:1}
+.strip.hd i{height:auto;background:none;font-size:8.5px;text-align:center;color:var(--gris);font-style:normal}
+.strip.cnt i{height:22px;font-size:11px;font-style:normal;text-align:center;line-height:22px;color:var(--txt);background:var(--non-bg)}
+.strip.cnt i.p{background:var(--vert);color:#fff;font-weight:700}
+.ag{padding:10px 0;border-top:1px solid var(--ligne)}.ag:first-child{border-top:0}
+.ag .nm{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:14px}
+.ag .nm small{color:var(--gris)}
+a{color:var(--rouge)}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mini h4{margin:0 0 4px;font-size:13px;text-transform:capitalize}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mg button,.mg i{aspect-ratio:1;border:0;border-radius:4px;font-size:9px;padding:0;background:var(--fond);color:var(--txt);cursor:pointer}
+.mg i{background:none;cursor:default}
+.mg .l1{background:color-mix(in srgb,var(--vert) 22%,var(--fond))}.mg .l2{background:color-mix(in srgb,var(--vert) 45%,var(--fond))}
+.mg .l3{background:color-mix(in srgb,var(--vert) 70%,var(--fond));color:#fff}.mg .l4{background:var(--vert);color:#fff}
+.al{border-left:6px solid var(--ligne)}.al.open{border-left-color:var(--non)}
+.al-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--gris);margin-bottom:6px}
+.al-msg{font-size:18px;font-weight:600;margin:4px 0 12px;white-space:pre-wrap}
+.rep{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rep .btn{padding:18px 8px;font-size:17px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--fond);border:1px solid var(--ligne);margin:2px 4px 2px 0}
+.tag.ok{background:var(--vert-bg);color:var(--vert);border-color:var(--vert)}.tag.ko{background:var(--non-bg);color:var(--non);border-color:var(--non)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--fond);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:26px}.stat span{font-size:12px;color:var(--gris)}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:120px;margin-top:8px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--gris)}
+.bars em{display:block;width:100%;background:var(--vert);border-radius:4px 4px 0 0;min-height:2px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--ligne);cursor:pointer}
+.li:first-child{border-top:0}.li small{color:var(--gris);display:block}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--carte);border-top:1px solid var(--ligne);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--gris);font:inherit;font-size:11px;padding:8px 2px 6px;position:relative;cursor:pointer}
+nav button span{display:block;font-size:21px;line-height:1.1}
+nav button.on{color:var(--rouge);font-weight:700}
+.bdg{position:absolute;top:2px;left:calc(50% + 6px);background:var(--non);color:#fff;border-radius:999px;font-size:11px;min-width:18px;padding:1px 5px;font-weight:700}
+.srch{margin-bottom:10px}
+.cat{margin-bottom:12px}
+.cat-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 2px 6px}
+.cat-h b{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--rouge)}
+.ct{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ligne)}
+.ct:first-child{border-top:0}
+.ct .who{min-width:0;flex:1}.ct .who b{display:block;font-size:15px}.ct .who small{color:var(--gris);display:block;font-size:12px}
+.call{display:inline-flex;align-items:center;gap:6px;background:var(--vert);color:#fff!important;text-decoration:none;font-weight:700;border-radius:12px;padding:11px 14px;font-size:15px;white-space:nowrap}
+.ct .ed{border:0;background:none;font-size:18px;color:var(--gris);cursor:pointer;padding:6px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--carte);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));background:#222;color:#fff;padding:12px 14px;border-radius:12px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.show{opacity:1}#toast.bad{background:var(--non)}
+.login{max-width:380px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 16px 20px;text-align:center}
+.login .logo{font-size:54px}.login h1{margin:4px 0 0;font-size:24px}.login .sub{color:var(--gris);margin:2px 0 18px}.login .card{text-align:left}
+.pin{font-size:30px;letter-spacing:4px;text-align:center;font-weight:700;padding:12px;background:var(--fond);border-radius:12px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" class="sheet-bg" hidden><div class="sheet" id="sheet-c"></div></div>
+<div id="toast"></div>
+<script>
+(function () {
+'use strict';
+var CFG = window.CFG || {};
+var S = { ann: [], token: null, me: null, tab: 'dispos', dm: null, dmData: {}, ed: null, gv: 'jour', gd: null, gc: '', gy: null, centres: [], agents: [], fy: null, fid: '', nbAl: -1, busy: false };
+var JOURS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+var GRADES = ['Sapeur 2e classe', 'Sapeur 1re classe', 'Caporal', 'Caporal-chef', 'Sergent', 'Sergent-chef', 'Adjudant', 'Adjudant-chef', 'Lieutenant', 'Capitaine', 'Commandant', 'Lieutenant-colonel', 'Colonel', 'Infirmier', 'Médecin', 'Pharmacien', 'PATS'];
+
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem('dts_' + k) || ''; if (v === null) localStorage.removeItem('dts_' + k); else localStorage.setItem('dts_' + k, v); } catch (e) { return ''; } return ''; }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
+function longDate(s) { var d = parse(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); }
+function nbh(m) { return m ? (m.match(/1/g) || []).length : 0; }
+function lvl(n) { return n <= 0 ? 0 : n <= 6 ? 1 : n <= 12 ? 2 : n < 24 ? 3 : 4; }
+function fmtTel(t) { return t ? '<a href="tel:' + esc(t.replace(/\s/g, '')) + '">' + esc(t) + '</a>' : ''; }
+function nomAg(a) { return esc(a.grade + ' ' + a.nom + ' ' + a.prenom); }
+
+var tt;
+function toast(m, bad) { var t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(function () { t.className = ''; }, 3800); }
+function call(fn) {
+  var args = [].slice.call(arguments, 1);
+  return fetch(CFG.API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; })
+    .catch(function (e) {
+      if (e instanceof TypeError) throw new Error('Connexion impossible : vérifiez votre réseau.');
+      if (e instanceof SyntaxError) throw new Error('Réponse inattendue du serveur (déploiement Apps Script non à jour ?).');
+      throw e;
+    });
+}
+function api(fn) { var a = [].slice.call(arguments, 1); return call.apply(null, [fn, S.token].concat(a)); }
+function fail(e) {
+  var m = String((e && e.message) || e).replace(/^Error:\s*/, '');
+  if (/SESSION/.test(m)) { logout(); toast('Session expirée, reconnectez-vous.', true); return; }
+  toast(m, true);
+}
+function openSheet(h) { $('#sheet-c').innerHTML = h; $('#sheet').hidden = false; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheet-c').innerHTML = ''; }
+
+/* ---------- Connexion ---------- */
+function showLogin() {
+  S.token = null; S.me = null;
+  $('#app').innerHTML = '<div class="login"><div class="logo">🚁</div><h1>Dispo Télépilotes</h1><p class="sub">Sapeurs-pompiers</p><div class="card">' +
+    '<label>Adresse e-mail</label><input id="lg-email" type="email" inputmode="email" autocomplete="username" value="' + esc(ls('email')) + '">' +
+    '<label>Code PIN</label><input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password">' +
+    '<p></p><button class="btn primary big" data-act="login">Se connecter</button>' +
+    '<p class="hint">Code PIN remis par votre responsable. Vous pourrez le modifier dans l\'onglet Fiche.</p></div></div>';
+}
+function logout() { ls('token', null); stopTimers(); os(function (OS) { return OS.logout(); }); showLogin(); }
+function start() {
+  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['fiche', '👤', 'Fiche']];
+  if (S.me.role === 'RESPONSABLE') tabs.push(['gestion', '⚙️', 'Gestion']);
+  $('#app').innerHTML = '<header><b>🚁 Dispo Télépilotes</b><small>' + esc(S.me.grade + ' ' + S.me.nom) + '<br>' + esc(S.me.centre) + (S.me.role === 'RESPONSABLE' ? ' · Resp.' : '') + '</small></header><main id="view"></main><nav>' +
+    tabs.map(function (t) { return '<button data-act="tab" data-tab="' + t[0] + '" id="nv-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg" id="bdg" hidden></em>' : '') + '</button>'; }).join('') + '</nav>';
+  api('getCentres').then(function (c) { S.centres = c; }).catch(function () {});
+  api('compteurAlertes').then(function (n) { S.nbAl = n; setBadge(n); go(n > 0 || location.hash === '#alertes' ? 'alertes' : 'dispos'); }).catch(function () { go(location.hash === '#alertes' ? 'alertes' : 'dispos'); });
+  os(function (OS) { return OS.login(S.me.id); });
+  startTimers();
+}
+function go(tab) {
+  S.tab = tab;
+  [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.classList.toggle('on', b.id === 'nv-' + tab); });
+  window.scrollTo(0, 0);
+  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
+}
+var pollT = null, alT = null;
+function setBadge(n) { var b = $('#bdg'); if (!b) return; b.hidden = !(n > 0); b.textContent = n; }
+function poll() {
+  if (!S.token || document.hidden) return;
+  api('compteurAlertes').then(function (n) {
+    if (S.nbAl >= 0 && n > S.nbAl) { try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {} toast('🚨 Nouvelle alerte d\'intervention', true); if (S.tab === 'alertes') loadAlertes(); }
+    S.nbAl = n; setBadge(n);
+  }).catch(function (e) { if (/SESSION/.test(String(e && e.message))) logout(); });
+}
+function startTimers() { stopTimers(); pollT = setInterval(poll, 30000); alT = setInterval(function () { if (S.tab === 'alertes' && !document.hidden && $('#sheet').hidden) loadAlertes(); }, 20000); }
+function stopTimers() { clearInterval(pollT); clearInterval(alT); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+
+/* ---------- Mes disponibilités ---------- */
+function viewDispos() {
+  var n = new Date();
+  if (!S.dm) S.dm = { y: n.getFullYear(), m: n.getMonth() };
+  $('#view').innerHTML = '<div class="quick"><button class="btn primary big" data-act="ceSoir">⚡ Ce soir 19h → demain 6h</button><button class="btn big" data-act="plage">＋ Plage horaire / récurrence</button></div><div id="cal"><p class="hint center">Chargement…</p></div>';
+  loadMois();
+}
+function loadMois() { api('getMois', S.dm.y, S.dm.m + 1).then(function (d) { S.dmData = d; drawMois(); }).catch(fail); }
+function drawMois() {
+  var y = S.dm.y, m = S.dm.m, off = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), today = iso(new Date());
+  var h = '<div class="card"><div class="mnav"><button class="ib" data-act="mois" data-d="-1">‹</button><b>' + MOIS[m] + ' ' + y + '</b><button class="ib" data-act="mois" data-d="1">›</button></div><div class="cal">';
+  ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (x) { h += '<div class="dh">' + x + '</div>'; });
+  for (var i = 0; i < off; i++) h += '<i></i>';
+  for (var d = 1; d <= nd; d++) {
+    var ds = y + '-' + pad(m + 1) + '-' + pad(d), n = nbh(S.dmData[ds]);
+    h += '<button class="day l' + lvl(n) + (ds === today ? ' today' : '') + '" data-act="jour" data-date="' + ds + '"><span>' + d + '</span><small>' + (n ? n + 'h' : '') + '</small></button>';
+  }
+  h += '</div><div class="legend"><span><i style="background:var(--fond)"></i>aucune</span><span><i style="background:color-mix(in srgb,var(--vert) 45%,var(--fond))"></i>partielle</span><span><i style="background:var(--vert)"></i>24h</span><span>Touchez un jour pour le détail heure par heure.</span></div></div>';
+  var el = $('#cal'); if (el) el.innerHTML = h;
+}
+function drawEditor() {
+  var e = S.ed, h = '<h2>' + longDate(e.date) + '</h2><p class="hint">Chaque case = l\'heure qui commence (ex. 19h = 19h→20h). Vert = disponible.</p><div class="hgrid">';
+  for (var i = 0; i < 24; i++) h += '<button class="hb' + (e.mask[i] === '1' ? ' on' : '') + '" data-act="hr" data-h="' + i + '">' + i + 'h</button>';
+  h += '</div><div class="chips"><button class="chip" data-act="edp" data-p="all">Toute la journée</button><button class="chip" data-act="edp" data-p="none">Aucune</button><button class="chip" data-act="edp" data-p="soir">19h → minuit</button><button class="chip" data-act="edp" data-p="matin">minuit → 6h</button></div>' +
+    '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="edSave">Enregistrer</button></div>';
+  $('#sheet-c').innerHTML = h;
+}
+function plageForm(deb, fin, date) {
+  var o = '', f = '', i;
+  for (i = 0; i < 24; i++) o += '<option value="' + i + '"' + (i === deb ? ' selected' : '') + '>' + i + 'h</option>';
+  for (i = 1; i <= 24; i++) f += '<option value="' + i + '"' + (i === fin ? ' selected' : '') + '>' + (i === 24 ? 'minuit (24h)' : i + 'h') + '</option>';
+  var jours = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
+  openSheet('<h2>Ajouter une plage</h2><div class="chips"><button class="chip" data-act="preset" data-d="19" data-f="6">⚡ Nuit 19h→6h</button><button class="chip" data-act="preset" data-d="6" data-f="19">Jour 6h→19h</button><button class="chip" data-act="preset" data-d="0" data-f="24">24h/24</button></div>' +
+    '<label>Date de début</label><input type="date" id="pl-date" value="' + date + '">' +
+    '<div class="row"><div><label>De</label><select id="pl-deb">' + o + '</select></div><div><label>À</label><select id="pl-fin">' + f + '</select></div></div>' +
+    '<p class="hint" id="pl-hint"></p>' +
+    '<div class="check"><label style="margin:0"><input type="radio" name="pl-val" value="1" checked> Je suis disponible</label></div><div class="check"><label style="margin:0"><input type="radio" name="pl-val" value="0"> Je retire ma disponibilité</label></div>' +
+    '<div class="check"><input type="checkbox" id="pl-rep"><label for="pl-rep" style="margin:0;color:inherit">🔁 Répéter chaque semaine</label></div>' +
+    '<div id="pl-repbox" hidden><label>Jours de la semaine</label><div class="chips">' + jours.map(function (j) { return '<button class="chip" data-act="pjour" data-j="' + j[0] + '">' + j[1] + '</button>'; }).join('') + '</div><label>Jusqu\'au (inclus)</label><input type="date" id="pl-until" value="' + new Date().getFullYear() + '-12-31"></div>' +
+    '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="plSave">Valider</button></div>');
+  updHint();
+}
+function plJours() { return [].map.call(document.querySelectorAll('#pl-repbox .chip.on'), function (b) { return +b.getAttribute('data-j'); }); }
+function plDates() {
+  var d = $('#pl-date').value; if (!d) return [];
+  if (!$('#pl-rep').checked) return [d];
+  var u = $('#pl-until').value, js = plJours(), out = [];
+  if (!u) return [];
+  for (var x = d, i = 0; x <= u && i < 400; x = addDays(x, 1), i++) if (js.indexOf(parse(x).getDay()) >= 0) out.push(x);
+  return out;
+}
+function updHint() {
+  var el = $('#pl-hint'); if (!el) return;
+  var d = +$('#pl-deb').value, f = +$('#pl-fin').value;
+  var t = f <= d ? d + 'h → ' + (f === 24 ? 'minuit' : f + 'h') + ' le lendemain' : d + 'h → ' + (f === 24 ? 'minuit' : f + 'h') + ' (même jour)';
+  if ($('#pl-rep').checked) t += ' · ' + plDates().length + ' jour(s) concerné(s)';
+  el.textContent = t;
+  $('#pl-repbox').hidden = !$('#pl-rep').checked;
+}
+
+/* ---------- Vue globale ---------- */
+function viewGlobal() {
+  if (!S.gd) S.gd = iso(new Date());
+  if (!S.gy) S.gy = new Date().getFullYear();
+  var c = '<option value="">Tous les centres</option>' + S.centres.map(function (x) { return '<option' + (x === S.gc ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+  $('#view').innerHTML = '<div class="tabs2"><button class="chip ' + (S.gv === 'jour' ? 'on' : '') + '" data-act="gv" data-v="jour">Jour</button><button class="chip ' + (S.gv === 'annee' ? 'on' : '') + '" data-act="gv" data-v="annee">Année</button></div>' +
+    '<select id="gc">' + c + '</select><p></p><div id="gbody"><p class="hint center">Chargement…</p></div>';
+  if (S.gv === 'jour') loadJour(); else loadAnnee();
+}
+function loadJour() {
+  api('getGlobal', S.gd, S.gc).then(function (list) {
+    var now = new Date(), isToday = S.gd === iso(now), hn = now.getHours();
+    var cnt = []; for (var h = 0; h < 24; h++) cnt.push(list.filter(function (a) { return a.masque[h] === '1'; }).length);
+    var hd = '<div class="strip hd">' + cnt.map(function (_, i) { return '<i>' + i + '</i>'; }).join('') + '</div>';
+    var html = '<div class="card"><div class="mnav"><button class="ib" data-act="gj" data-d="-1">‹</button><b>' + longDate(S.gd) + '</b><button class="ib" data-act="gj" data-d="1">›</button></div>' +
+      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles par heure</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
+      '<p class="hint">' + (cnt.every(function (n) { return n > 0; }) ? '✅ 24h/24 couvert' : '⚠️ ' + cnt.filter(function (n) { return n === 0; }).length + ' heure(s) sans pilote') + '</p></div>';
+    html += '<div class="card"><h3>Détail par agent (' + list.length + ')</h3>';
+    if (!list.length) html += '<p class="hint">Aucun agent.</p>';
+    list.forEach(function (a) {
+      html += '<div class="ag"><div class="nm"><span>' + nomAg(a) + '</span><small>' + esc(a.centre) + (a.tel ? ' · ' + fmtTel(a.tel) : '') + '</small></div><div class="strip">' + a.masque.split('').map(function (v, i) { return '<i class="' + (v === '1' ? 'on' : '') + (isToday && i === hn ? ' now' : '') + '"></i>'; }).join('') + '</div></div>';
+    });
+    $('#gbody').innerHTML = html + '</div>';
+  }).catch(fail);
+}
+function loadAnnee() {
+  api('getCouverture', S.gy, S.gc).then(function (cov) {
+    var h = '<div class="card"><div class="mnav"><button class="ib" data-act="gy" data-d="-1">‹</button><b>' + S.gy + '</b><button class="ib" data-act="gy" data-d="1">›</button></div><div class="mini">';
+    for (var m = 0; m < 12; m++) {
+      var off = (new Date(S.gy, m, 1).getDay() + 6) % 7, nd = new Date(S.gy, m + 1, 0).getDate();
+      h += '<div><h4>' + MOIS[m] + '</h4><div class="mg">';
+      for (var i = 0; i < off; i++) h += '<i></i>';
+      for (var d = 1; d <= nd; d++) {
+        var ds = S.gy + '-' + pad(m + 1) + '-' + pad(d), c = cov[ds] ? cov[ds][0] : 0;
+        h += '<button class="l' + lvl(c) + '" data-act="gday" data-date="' + ds + '">' + d + '</button>';
+      }
+      h += '</div></div>';
+    }
+    h += '</div><div class="legend"><span><i style="background:var(--fond)"></i>0 h couverte</span><span><i style="background:color-mix(in srgb,var(--vert) 45%,var(--fond))"></i>couverture partielle</span><span><i style="background:var(--vert)"></i>24h couvertes</span></div><p class="hint">Couleur = nombre d\'heures du jour couvertes par au moins un pilote. Touchez un jour pour le détail.</p></div>';
+    $('#gbody').innerHTML = h;
+  }).catch(fail);
+}
+
+/* ---------- Alertes ---------- */
+function viewAlertes() {
+  var resp = S.me.role === 'RESPONSABLE', h = '';
+  if (resp) {
+    h += '<div class="card"><h3>🚨 Lancer une alerte</h3><label>Destinataires</label><select id="al-centre"><option value="TOUS">Tous les centres</option>' + S.centres.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      '<label>Message</label><textarea id="al-msg" placeholder="Ex. : Recherche télépilote disponible immédiatement – feu de forêt secteur Nord"></textarea>' +
+      '<div class="check"><input type="checkbox" id="al-push" checked><label for="al-push" style="margin:0;color:inherit">🔔 Notification push</label></div><div class="check"><input type="checkbox" id="al-mail"><label for="al-mail" style="margin:0;color:inherit">✉️ E-mail (en complément)</label></div><p class="hint" style="margin:0 0 10px">Le texte transite par OneSignal (et par e-mail si coché) : évitez adresses précises et identités.</p>' +
+      '<button class="btn primary big" data-act="alSend">🚨 Envoyer l\'alerte</button></div><div id="al-now"></div>';
+  }
+  $('#view').innerHTML = h + '<div id="al-list"><p class="hint center">Chargement…</p></div>';
+  loadAlertes();
+}
+function loadAlertes() {
+  api('getAlertes').then(function (r) {
+    var resp = S.me.role === 'RESPONSABLE', box = $('#al-now');
+    if (box) box.innerHTML = '<div class="card"><h3>🟢 Disponibles maintenant (' + r.dispoMaintenant.length + ')</h3>' + (r.dispoMaintenant.length ? r.dispoMaintenant.map(function (a) { return '<div class="li" style="cursor:default"><span>' + esc(a.nom) + '<small>' + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') : '<p class="hint">Aucun pilote n\'a déclaré de disponibilité sur l\'heure en cours.</p>') + '</div>';
+    var h = '<h2>Alertes récentes</h2>';
+    if (!r.alertes.length) h += '<div class="card"><p class="hint">Aucune alerte.</p></div>';
+    r.alertes.forEach(function (a) {
+      var ouv = a.statut === 'OUVERTE';
+      h += '<div class="card al ' + (ouv ? 'open' : '') + '"><div class="al-top"><span>' + esc(a.par) + ' · ' + (a.centre === 'TOUS' ? 'Tous centres' : esc(a.centre)) + '</span><span>' + esc(a.creeLe.slice(8, 10) + '/' + a.creeLe.slice(5, 7) + ' ' + a.creeLe.slice(11)) + (ouv ? '' : ' · clôturée') + '</span></div><div class="al-msg">' + esc(a.message) + '</div>';
+      if (ouv && !a.moi) {
+        h += '<div class="rep"><button class="btn oui ' + (a.maReponse === 'OUI' ? 'sel' : '') + '" data-act="rep" data-id="' + esc(a.id) + '" data-r="OUI">✅ Disponible</button><button class="btn non ' + (a.maReponse === 'NON' ? 'sel' : '') + '" data-act="rep" data-id="' + esc(a.id) + '" data-r="NON">⛔ Non disponible</button></div>';
+        if (a.maReponse) h += '<p class="hint center">Votre réponse : <b>' + (a.maReponse === 'OUI' ? 'Disponible' : 'Non disponible') + '</b> (modifiable)</p>';
+      } else if (!ouv && a.maReponse) h += '<p class="hint">Votre réponse : ' + (a.maReponse === 'OUI' ? 'Disponible' : 'Non disponible') + '</p>';
+      if (resp && a.reponses) {
+        var oui = a.reponses.filter(function (x) { return x.reponse === 'OUI'; }), non = a.reponses.filter(function (x) { return x.reponse !== 'OUI'; });
+        h += '<p class="hint"><b>' + oui.length + '</b> disponible(s) · <b>' + non.length + '</b> non disponible(s) · ' + a.reponses.length + ' réponse(s) sur ' + Math.max(0, a.cibles - 1) + ' sollicité(s)</p>';
+        h += oui.map(function (x) { return '<span class="tag ok">✅ ' + esc(x.nom) + (x.tel ? ' · ' + fmtTel(x.tel) : '') + '</span>'; }).join('') + non.map(function (x) { return '<span class="tag ko">⛔ ' + esc(x.nom) + '</span>'; }).join('');
+        if (ouv) h += '<p></p><button class="btn small" data-act="alClose" data-id="' + esc(a.id) + '">Clôturer l\'alerte</button>';
+      }
+      h += '</div>';
+    });
+    var l = $('#al-list'); if (l) l.innerHTML = h;
+  }).catch(fail);
+}
+
+/* ---------- Annuaire ---------- */
+function viewAnnuaire() {
+  var resp = S.me.role === 'RESPONSABLE';
+  $('#view').innerHTML = (resp ? '<button class="btn primary big" data-act="ctNew">＋ Ajouter un numéro</button><p></p>' : '') +
+    '<input id="an-q" class="srch" type="search" placeholder="🔍 Rechercher un nom, un numéro…"><div id="an-list"><p class="hint center">Chargement…</p></div>';
+  api('getAnnuaire').then(function (l) { S.ann = l; drawAnnuaire(); }).catch(fail);
+}
+function drawAnnuaire() {
+  var resp = S.me.role === 'RESPONSABLE', q = (($('#an-q') || {}).value || '').toLowerCase().trim(), cats = {}, h = '';
+  (S.ann || []).forEach(function (c) {
+    if (q && (c.nom + ' ' + c.numero + ' ' + c.note + ' ' + c.categorie).toLowerCase().indexOf(q) < 0) return;
+    (cats[c.categorie] = cats[c.categorie] || []).push(c);
+  });
+  var names = Object.keys(cats).sort(function (a, b) { return a.localeCompare(b); });
+  if (!names.length) h = '<div class="card"><p class="hint center">' + (q ? 'Aucun résultat.' : 'Annuaire vide.' + (resp ? ' Ajoutez un premier numéro.' : '')) + '</p></div>';
+  names.forEach(function (n) {
+    h += '<div class="cat-h"><b>' + esc(n) + '</b>' + (resp ? '<button class="btn small" data-act="catRen" data-cat="' + esc(n) + '">Renommer</button>' : '') + '</div><div class="card cat">';
+    cats[n].sort(function (a, b) { return a.nom.localeCompare(b.nom); }).forEach(function (c) {
+      h += '<div class="ct"><div class="who"><b>' + esc(c.nom) + '</b>' + (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</div>' +
+        (resp ? '<button class="ed" data-act="ctEdit" data-id="' + esc(c.id) + '" aria-label="Modifier">✏️</button>' : '') +
+        '<a class="call" href="tel:' + esc(c.numero.replace(/[^0-9+#*]/g, '')) + '">📞 ' + esc(c.numero) + '</a></div>';
+    });
+    h += '</div>';
+  });
+  var el = $('#an-list'); if (el) el.innerHTML = h;
+}
+function ctForm(c, cat) {
+  c = c || {};
+  var cats = {}; (S.ann || []).forEach(function (x) { cats[x.categorie] = 1; });
+  var names = Object.keys(cats).sort();
+  openSheet('<h2>' + (c.id ? 'Modifier le numéro' : 'Ajouter un numéro') + '</h2>' +
+    '<label>Catégorie</label><input id="ct-cat" list="dl-cats" placeholder="Choisir ou créer (ex. COT, Préfecture…)" value="' + esc(c.categorie || cat || '') + '"><datalist id="dl-cats">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+    (names.length ? '<div class="chips" style="margin-top:8px">' + names.map(function (n) { return '<button class="chip" data-act="ctCat" data-cat="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '') +
+    '<label>Nom / service</label><input id="ct-nom" value="' + esc(c.nom) + '" autocomplete="off">' +
+    '<label>Numéro</label><input id="ct-num" type="tel" inputmode="tel" value="' + esc(c.numero) + '">' +
+    '<label>Précision (facultatif)</label><input id="ct-note" value="' + esc(c.note) + '" placeholder="Ex. : 24h/24, ligne directe…">' +
+    '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="ctSave" data-id="' + esc(c.id || '') + '" data-again="0">Enregistrer</button></div>' +
+    (c.id ? '<p></p><button class="btn small" data-act="ctDel" data-id="' + esc(c.id) + '">🗑️ Supprimer ce numéro</button>' : '<p></p><button class="btn small" data-act="ctSave" data-id="" data-again="1">Enregistrer et en ajouter un autre</button>'));
+}
+
+/* ---------- Fiche individuelle ---------- */
+function viewFiche(id) {
+  S.fid = id || '';
+  if (!S.fy) S.fy = String(new Date().getFullYear());
+  var need = S.me.role === 'RESPONSABLE' && !S.agents.length;
+  (need ? api('listerAgents').then(function (l) { S.agents = l; }) : Promise.resolve()).then(function () {
+    return api('getFiche', S.fid, S.fy);
+  }).then(drawFiche).catch(fail);
+}
+function drawFiche(f) {
+  var own = !S.fid || S.fid === S.me.id, a = f.agent, h = '';
+  if (S.me.role === 'RESPONSABLE') {
+    h += '<select id="fsel"><option value="">Ma fiche</option>' + S.agents.filter(function (x) { return x.id !== S.me.id; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === S.fid ? ' selected' : '') + '>' + esc(x.nom + ' ' + x.prenom) + '</option>'; }).join('') + '</select><p></p>';
+  }
+  var yrs = [], cy = new Date().getFullYear(); for (var y = cy; y >= cy - 3; y--) yrs.push(y);
+  h += '<div class="card"><h2>' + nomAg(a) + '</h2><div class="hint" style="margin:0">' + esc(a.centre) + '<br>' + fmtTel(a.tel) + ' · ' + esc(a.email) + '</div>' +
+    '<label>Année</label><select id="fyear">' + yrs.map(function (y) { return '<option' + (String(y) === String(f.annee) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
+  h += '<div class="card"><h3>Disponibilités données en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.heures + '</b><span>heures déclarées</span></div><div class="stat"><b>' + f.jours + '</b><span>jours avec dispo</span></div><div class="stat"><b>' + f.nuit + '</b><span>dont heures de nuit (19h–6h)</span></div><div class="stat"><b>' + f.avenir + '</b><span>heures à venir</span></div></div>';
+  var max = Math.max.apply(null, f.mois.concat([1]));
+  h += '<div class="bars">' + f.mois.map(function (v, i) { return '<div title="' + MOIS[i] + '"><span>' + (v || '') + '</span><em style="height:' + Math.round(v / max * 88) + '%"></em><span>' + MOIS[i].charAt(0).toUpperCase() + '</span></div>'; }).join('') + '</div><p class="hint center">Heures déclarées par mois</p></div>';
+  h += '<div class="card"><h3>Alertes d\'intervention en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.alertes.total + '</b><span>reçues</span></div><div class="stat"><b style="color:var(--vert)">' + f.alertes.oui + '</b><span>réponses « disponible »</span></div><div class="stat"><b style="color:var(--non)">' + f.alertes.non + '</b><span>réponses « non dispo »</span></div><div class="stat"><b>' + f.alertes.sansReponse + '</b><span>sans réponse</span></div></div></div>';
+  if (own) {
+    h += notifCard();
+    h += '<div class="card"><h3>🔒 Changer mon code PIN</h3><label>Ancien code</label><input id="pn-old" type="password" inputmode="numeric"><label>Nouveau code (6 à 12 chiffres)</label><input id="pn-new" type="password" inputmode="numeric"><p></p><button class="btn big" data-act="pinSave">Modifier le code</button></div>' +
+      '<button class="btn big" data-act="logout">Se déconnecter</button>';
+  }
+  $('#view').innerHTML = h;
+}
+
+/* ---------- Notifications ---------- */
+function os(f) {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(function (OS) { try { var r = f(OS); if (r && r.catch) r.catch(function () {}); } catch (e) {} });
+}
+function notifState() {
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  return { st: ('Notification' in window) ? Notification.permission : 'none', ios: ios, standalone: standalone };
+}
+function notifCard() {
+  var s = notifState(), msg, btn = '';
+  if (s.st === 'granted') msg = '✅ Notifications autorisées sur cet appareil.';
+  else if (s.st === 'denied') msg = '⛔ Notifications bloquées. Réactivez-les dans les réglages du téléphone (ou du navigateur) pour cette application.';
+  else if (s.st === 'default') msg = 'Non activées sur cet appareil.';
+  else msg = s.ios && !s.standalone ? 'Sur iPhone/iPad : touchez Partager (carré avec flèche), puis « Sur l\'écran d\'accueil ». Ouvrez ensuite l\'application depuis la nouvelle icône et revenez ici pour activer les notifications.' : 'Ce navigateur ne gère pas les notifications. Utilisez Chrome (Android) ou Safari (iPhone).';
+  if (s.st === 'default') btn = '<button class="btn primary big" data-act="notifOn">🔔 Activer les notifications</button>';
+  if (s.st === 'granted') btn = '<button class="btn big" data-act="notifTest">📨 Envoyer une notification de test</button>';
+  return '<div class="card"><h3>🔔 Notifications d\'alerte</h3><p class="hint" style="margin:0 0 10px">' + msg + '</p>' + btn + '</div>';
+}
+
+/* ---------- Gestion des agents ---------- */
+function viewGestion() {
+  api('listerAgents').then(function (l) {
+    S.agents = l;
+    var h = '<button class="btn primary big" data-act="agNew">＋ Ajouter un agent</button><p></p><div class="card"><h3>Agents (' + l.length + ')</h3>';
+    l.forEach(function (a) {
+      h += '<div class="li" data-act="agEdit" data-id="' + esc(a.id) + '"><span>' + nomAg(a) + '<small>' + esc(a.centre) + (a.role === 'RESPONSABLE' ? ' · Responsable' : '') + (a.actif ? '' : ' · INACTIF') + '</small></span><span>›</span></div>';
+    });
+    $('#view').innerHTML = h + '</div>';
+  }).catch(fail);
+}
+function agForm(a) {
+  a = a || {};
+  var cs = {}; S.agents.forEach(function (x) { if (x.centre) cs[x.centre] = 1; });
+  openSheet('<h2>' + (a.id ? 'Modifier l\'agent' : 'Nouvel agent') + '</h2>' +
+    '<label>Grade</label><input id="ag-grade" list="dl-grades" value="' + esc(a.grade) + '"><datalist id="dl-grades">' + GRADES.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
+    '<div class="row"><div><label>Nom</label><input id="ag-nom" value="' + esc(a.nom) + '" autocapitalize="characters"></div><div><label>Prénom</label><input id="ag-prenom" value="' + esc(a.prenom) + '"></div></div>' +
+    '<label>Centre d\'affectation</label><input id="ag-centre" list="dl-centres" value="' + esc(a.centre) + '"><datalist id="dl-centres">' + Object.keys(cs).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+    '<label>Téléphone</label><input id="ag-tel" type="tel" inputmode="tel" value="' + esc(a.tel) + '"><label>Adresse e-mail (identifiant de connexion)</label><input id="ag-email" type="email" inputmode="email" value="' + esc(a.email) + '">' +
+    '<label>Statut</label><select id="ag-role"><option value="AGENT">Agent</option><option value="RESPONSABLE"' + (a.role === 'RESPONSABLE' ? ' selected' : '') + '>Responsable</option></select>' +
+    (a.id ? '' : '<div class="check"><input type="checkbox" id="ag-mail" checked><label for="ag-mail" style="margin:0;color:inherit">Envoyer ses accès par e-mail</label></div>') +
+    '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="agSave" data-id="' + esc(a.id || '') + '">Enregistrer</button></div>' +
+    (a.id ? '<p></p><div class="row"><button class="btn small" data-act="agPin" data-id="' + esc(a.id) + '">Réinitialiser le PIN</button><button class="btn small" data-act="agToggle" data-id="' + esc(a.id) + '">' + (a.actif ? 'Désactiver' : 'Réactiver') + '</button></div>' : ''));
+}
+function pinModal(titre, r) {
+  openSheet('<h2>' + esc(titre) + '</h2><p>Code PIN provisoire à communiquer à l\'agent (il ne sera plus affiché) :</p><div class="pin">' + esc(r.pin) + '</div><p class="hint">' + (r.mail ? '📧 Un e-mail contenant ses accès lui a été envoyé.' : 'Aucun e-mail envoyé : transmettez-lui ce code vous-même.') + '</p><p></p><button class="btn primary big" data-act="closeSheet">Fermer</button>');
+}
+
+/* ---------- Actions ---------- */
+function guard(fn) { if (S.busy) return; S.busy = true; var p; try { p = fn(); } catch (e) { S.busy = false; throw e; } Promise.resolve(p).catch(fail).then(function () { S.busy = false; }); }
+function val(id) { var e = $('#' + id); return e ? e.value.trim() : ''; }
+var ACT = {
+  login: function () { guard(function () { var em = val('lg-email'), pin = val('lg-pin'); return call('login', em, pin).then(function (r) { S.token = r.token; S.me = r.agent; ls('token', r.token); ls('email', em); start(); }); }); },
+  logout: function () { logout(); },
+  notifOn: function () {
+    var OS = window.OneSignal;
+    if (!OS || !OS.Notifications) { toast('Notifications indisponibles (OneSignal non chargé ou non configuré).', true); return; }
+    OS.Notifications.requestPermission().then(function () { return OS.login(S.me.id); }).then(function () { if (S.tab === 'fiche') viewFiche(S.fid); }).catch(function () { toast('Activation impossible.', true); });
+  },
+  notifTest: function () { guard(function () { return api('testerPush').then(function (r) { toast(r.info, !r.ok); }); }); },
+  tab: function (t) { go(t.getAttribute('data-tab')); },
+  closeSheet: closeSheet,
+  mois: function (t) { var d = +t.getAttribute('data-d'); S.dm.m += d; if (S.dm.m < 0) { S.dm.m = 11; S.dm.y--; } if (S.dm.m > 11) { S.dm.m = 0; S.dm.y++; } loadMois(); },
+  ceSoir: function () { guard(function () { return api('appliquerPlage', { date: iso(new Date()), debut: 19, fin: 6, valeur: true, repeter: false }).then(function () { toast('✅ Ajouté : ce soir 19h → demain 6h'); if (S.tab === 'dispos') loadMois(); }); }); },
+  plage: function () { plageForm(19, 6, iso(new Date())); },
+  preset: function (t) { $('#pl-deb').value = t.getAttribute('data-d'); $('#pl-fin').value = t.getAttribute('data-f'); updHint(); },
+  pjour: function (t) { t.classList.toggle('on'); updHint(); },
+  plSave: function () {
+    guard(function () {
+      var rep = $('#pl-rep').checked, p = { date: val('pl-date'), debut: +val('pl-deb'), fin: +val('pl-fin'), valeur: document.querySelector('input[name=pl-val]:checked').value === '1', repeter: rep, jours: plJours(), jusqua: val('pl-until') };
+      if (!p.date) { toast('Choisissez une date.', true); return; }
+      return api('appliquerPlage', p).then(function (r) { closeSheet(); toast('✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(); });
+    });
+  },
+  jour: function (t) { var d = t.getAttribute('data-date'); S.ed = { date: d, mask: (S.dmData[d] || new Array(25).join('0')).split('') }; openSheet(''); drawEditor(); },
+  hr: function (t) { var i = +t.getAttribute('data-h'); S.ed.mask[i] = S.ed.mask[i] === '1' ? '0' : '1'; drawEditor(); },
+  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask; for (var i = 0; i < 24; i++) { if (p === 'all') m[i] = '1'; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 19) m[i] = '1'; else if (p === 'matin' && i < 6) m[i] = '1'; } drawEditor(); },
+  edSave: function () { guard(function () { return api('setMasqueJour', S.ed.date, S.ed.mask.join('')).then(function () { closeSheet(); toast('✅ Enregistré'); loadMois(); }); }); },
+  gv: function (t) { S.gv = t.getAttribute('data-v'); viewGlobal(); },
+  gj: function (t) { S.gd = addDays(S.gd, +t.getAttribute('data-d')); loadJour(); },
+  gy: function (t) { S.gy += +t.getAttribute('data-d'); loadAnnee(); },
+  gday: function (t) { S.gd = t.getAttribute('data-date'); S.gv = 'jour'; viewGlobal(); },
+  alSend: function () {
+    var msg = val('al-msg'); if (!msg) { toast('Saisissez un message.', true); return; }
+    if (!confirm('Envoyer cette alerte d\'intervention immédiate ?')) return;
+    guard(function () { return api('creerAlerte', { centre: val('al-centre'), message: msg, push: $('#al-push').checked, mail: $('#al-mail').checked }).then(function (r) { $('#al-msg').value = ''; toast('🚨 Alerte enregistrée · ' + r.push + (r.mails ? ' · ' + r.mails + ' e-mail(s)' : ''), $('#al-push').checked && !r.pushOk); loadAlertes(); }); });
+  },
+  rep: function (t) { var id = t.getAttribute('data-id'), r = t.getAttribute('data-r'); guard(function () { return api('repondre', id, r).then(function () { toast(r === 'OUI' ? '✅ Réponse envoyée : disponible' : '⛔ Réponse envoyée : non disponible'); loadAlertes(); poll(); }); }); },
+  alClose: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Clôturer cette alerte ?')) return; guard(function () { return api('cloturerAlerte', id).then(function () { toast('Alerte clôturée'); loadAlertes(); }); }); },
+  pinSave: function () { guard(function () { return api('changerPin', val('pn-old'), val('pn-new')).then(function (r) { S.token = r.token; ls('token', r.token); $('#pn-old').value = ''; $('#pn-new').value = ''; toast('✅ Code PIN modifié'); }); }); },
+  ctNew: function () { ctForm(null); },
+  ctEdit: function (t) { var id = t.getAttribute('data-id'); ctForm((S.ann || []).filter(function (c) { return c.id === id; })[0]); },
+  ctCat: function (t) { $('#ct-cat').value = t.getAttribute('data-cat'); $('#ct-nom').focus(); },
+  ctSave: function (t) {
+    var id = t.getAttribute('data-id'), again = t.getAttribute('data-again') === '1', cat = val('ct-cat');
+    guard(function () {
+      return api('enregistrerContact', { id: id, categorie: cat, nom: val('ct-nom'), numero: val('ct-num'), note: val('ct-note') }).then(function () {
+        return api('getAnnuaire').then(function (l) {
+          S.ann = l; drawAnnuaire(); toast('✅ Numéro enregistré');
+          if (again) ctForm(null, cat); else closeSheet();
+        });
+      });
+    });
+  },
+  ctDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer ce numéro ?')) return; guard(function () { return api('supprimerContact', id).then(function () { closeSheet(); toast('Numéro supprimé'); viewAnnuaire(); }); }); },
+  catRen: function (t) {
+    var old = t.getAttribute('data-cat'), nv = prompt('Nouveau nom de la catégorie « ' + old + ' » :', old);
+    if (!nv || nv.trim() === old) return;
+    guard(function () { return api('renommerCategorie', old, nv.trim()).then(function () { toast('Catégorie renommée'); viewAnnuaire(); }); });
+  },
+  agNew: function () { agForm(null); },
+  agEdit: function (t) { var id = t.getAttribute('data-id'); agForm(S.agents.filter(function (a) { return a.id === id; })[0]); },
+  agSave: function (t) {
+    var id = t.getAttribute('data-id'), mail = $('#ag-mail');
+    guard(function () {
+      return api('enregistrerAgent', { id: id, grade: val('ag-grade'), nom: val('ag-nom'), prenom: val('ag-prenom'), centre: val('ag-centre'), tel: val('ag-tel'), email: val('ag-email'), role: val('ag-role'), mail: mail ? mail.checked : false }).then(function (r) {
+        closeSheet(); viewGestion(); api('getCentres').then(function (c) { S.centres = c; });
+        if (r.pin) pinModal('Agent ajouté', r); else toast('✅ Modifications enregistrées');
+      });
+    });
+  },
+  agPin: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Générer un nouveau code PIN pour cet agent ?')) return; guard(function () { return api('reinitialiserPin', id, true).then(function (r) { pinModal('Nouveau code PIN', r); }); }); },
+  agToggle: function (t) { var id = t.getAttribute('data-id'); guard(function () { return api('basculerActif', id).then(function (r) { closeSheet(); toast(r.actif ? 'Agent réactivé' : 'Agent désactivé'); viewGestion(); }); }); }
+};
+document.addEventListener('click', function (e) {
+  if (e.target.id === 'sheet') { closeSheet(); return; }
+  var t = e.target.closest('[data-act]'); if (!t) return;
+  var f = ACT[t.getAttribute('data-act')]; if (f) f(t, e);
+});
+document.addEventListener('change', function (e) {
+  var id = e.target.id;
+  if (id && id.indexOf('pl-') === 0) updHint();
+  else if (id === 'gc') { S.gc = e.target.value; if (S.gv === 'jour') loadJour(); else loadAnnee(); }
+  else if (id === 'gdate' && e.target.value) { S.gd = e.target.value; loadJour(); }
+  else if (id === 'fsel') viewFiche(e.target.value);
+  else if (id === 'fyear') { S.fy = e.target.value; viewFiche(S.fid); }
+});
+document.addEventListener('input', function (e) { if (e.target.id === 'an-q') drawAnnuaire(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'lg-pin') ACT.login(); });
+
+/* ---------- Démarrage ---------- */
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+if (CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('COLLEZ') !== 0) {
+  var base = location.pathname.replace(/[^\/]*$/, '');
+  window.OneSignalDeferred.push(function (OS) {
+    return OS.init({ appId: CFG.ONESIGNAL_APP_ID, serviceWorkerPath: base.slice(1) + 'push/OneSignalSDKWorker.js', serviceWorkerParam: { scope: base + 'push/' }, notifyButton: { enable: false }, allowLocalhostAsSecureOrigin: true });
+  });
+}
+function erreurAmorce(titre, texte) {
+  $('#app').innerHTML = '<div class="login"><div class="logo">📡</div><h1>' + esc(titre) + '</h1><p class="sub">' + esc(texte) + '</p><button class="btn primary big" onclick="location.reload()">Réessayer</button></div>';
+}
+var tk = ls('token');
+if (!CFG.API_URL || CFG.API_URL.indexOf('COLLEZ') === 0) {
+  erreurAmorce('Configuration manquante', 'Renseignez API_URL dans le fichier config.js.');
+} else if (tk) {
+  S.token = tk;
+  call('moi', tk).then(function (a) { S.me = a; start(); }).catch(function (e) {
+    var m = String((e && e.message) || e);
+    if (/SESSION/.test(m)) { ls('token', null); showLogin(); } else erreurAmorce('Connexion impossible', m);
+  });
+} else showLogin();
+})();
+</script>
+</body>
+</html>
