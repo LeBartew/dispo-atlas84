@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3261e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -140,6 +142,7 @@ nav button.on{color:var(--rouge);font-weight:700}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--carte);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
 #toast{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));background:#222;color:#fff;padding:12px 14px;border-radius:12px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#retry{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:21;background:#222;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}#retry[hidden]{display:none}#retry .btn{background:#fff;color:#222;flex:none}
 #toast.show{opacity:1}#toast.bad{background:var(--non)}
 .login{max-width:380px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 16px 20px;text-align:center}
 .login .logo{font-size:54px}.login h1{margin:4px 0 0;font-size:24px}.login .sub{color:var(--gris);margin:2px 0 18px}.login .card{text-align:left}
@@ -149,7 +152,7 @@ nav button.on{color:var(--rouge);font-weight:700}
 <body>
 <div id="app"></div>
 <div id="sheet" class="sheet-bg" hidden><div class="sheet" id="sheet-c"></div></div>
-<div id="toast"></div>
+<div id="toast"></div><div id="retry" hidden><span id="retry-t"></span><button class="btn small" data-act="retry">Réessayer</button></div>
 <script>
 (function () {
 'use strict';
@@ -186,15 +189,29 @@ var COL = { '0': 'var(--fond)', '1': 'var(--vert)', '2': 'var(--orange)', '3': '
 function fmtTel(t) { return t ? '<a href="tel:' + esc(t.replace(/\s/g, '')) + '">' + esc(t) + '</a>' : ''; }
 function nomAg(a) { return esc(a.grade + ' ' + a.nom + ' ' + a.prenom); }
 
+function ckey(k) { return 'c:' + (S.me ? S.me.id : '') + ':' + k; }
+/** Affiche tout de suite la dernière réponse mémorisée, puis la remplace par la réponse fraîche. */
+function swr(key, getP, onData) {
+  var c = null; try { c = JSON.parse(ls(ckey(key)) || 'null'); } catch (e) { c = null; }
+  if (c !== null) { try { onData(c); } catch (e) {} }
+  return getP().then(function (d) { try { ls(ckey(key), JSON.stringify(d)); } catch (e) {} onData(d); });
+}
+function purgeCache() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('dts_c:') === 0 || k === 'dts_me') localStorage.removeItem(k); }); } catch (e) {} }
 var tt;
 function toast(m, bad) { var t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(function () { t.className = ''; }, 3800); }
+var T_SLOW = 7000, T_MAX = 25000;
 function call(fn) {
-  var args = [].slice.call(arguments, 1);
-  return fetch(CFG.API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+  var args = [].slice.call(arguments, 1), ctl = ('AbortController' in window) ? new AbortController() : null, slow = null, hard = null, timedOut = false;
+  slow = setTimeout(function () { if (fn !== 'compteurAlertes') toast('Le serveur met du temps à répondre…'); }, T_SLOW);
+  hard = setTimeout(function () { timedOut = true; if (ctl) ctl.abort(); }, T_MAX);
+  var done = function () { clearTimeout(slow); clearTimeout(hard); };
+  return fetch(CFG.API_URL, { method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
     .then(function (r) { return r.json(); })
-    .then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; })
+    .then(function (j) { done(); if (!j.ok) throw new Error(j.error); return j.data; })
     .catch(function (e) {
-      if (e instanceof TypeError) throw new Error('Connexion impossible : vérifiez votre réseau.');
+      done();
+      if (timedOut || (e && e.name === 'AbortError')) { var te = new Error('Le serveur ne répond pas.'); te.retry = true; throw te; }
+      if (e instanceof TypeError) { var ne = new Error('Connexion impossible : vérifiez votre réseau.'); ne.retry = true; throw ne; }
       if (e instanceof SyntaxError) throw new Error('Réponse inattendue du serveur (déploiement Apps Script non à jour ?).');
       throw e;
     });
@@ -203,8 +220,10 @@ function api(fn) { var a = [].slice.call(arguments, 1); return call.apply(null, 
 function fail(e) {
   var m = String((e && e.message) || e).replace(/^Error:\s*/, '');
   if (/SESSION/.test(m)) { logout(); toast('Session expirée, reconnectez-vous.', true); return; }
+  if (e && e.retry) { $('#retry-t').textContent = m; $('#retry').hidden = false; return; }
   toast(m, true);
 }
+function hideRetry() { var r = $('#retry'); if (r) r.hidden = true; }
 function openSheet(h) { $('#sheet-c').innerHTML = h; $('#sheet').hidden = false; }
 function closeSheet() { $('#sheet').hidden = true; $('#sheet-c').innerHTML = ''; }
 
@@ -217,7 +236,7 @@ function showLogin() {
     '<p></p><button class="btn primary big" data-act="login">Se connecter</button>' +
     '<p class="hint">Code PIN remis par votre responsable. Vous pourrez le modifier dans l\'onglet Fiche.</p></div></div>';
 }
-function logout() { ls('token', null); stopTimers(); os(function (OS) { return OS.logout(); }); showLogin(); }
+function logout() { purgeCache(); ls('token', null); stopTimers(); os(function (OS) { return OS.logout(); }); showLogin(); }
 function start() {
   var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['rapport', '📝', 'Rapport'], ['drones', '🚁', 'Drones'], ['fiche', '👤', 'Fiche']];
   if (S.me.role === 'RESPONSABLE') tabs.push(['gestion', '⚙️', 'Gestion']);
@@ -227,11 +246,14 @@ function start() {
     '<main id="view"></main><nav>' +
     tabs.filter(function (t) { return bas.indexOf(t[0]) >= 0; }).map(function (t) { return '<button data-act="tab" data-tab="' + t[0] + '" id="nv-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg" id="bdg" hidden></em>' : '') + '</button>'; }).join('') + '</nav>';
   api('getCentres').then(function (c) { S.centres = c; }).catch(function () {});
-  api('compteurAlertes').then(function (n) { S.nbAl = n; setBadge(n); go(n > 0 || location.hash === '#alertes' ? 'alertes' : 'dispos'); }).catch(function () { go(location.hash === '#alertes' ? 'alertes' : 'dispos'); });
+  S.touched = false;
+  go(location.hash === '#alertes' ? 'alertes' : 'dispos'); // affichage immédiat, sans attendre le serveur
+  api('compteurAlertes').then(function (n) { S.nbAl = n; setBadge(n); if (n > 0 && S.tab === 'dispos' && !S.touched) go('alertes'); }).catch(function () {});
   os(function (OS) { return OS.login(S.me.id); });
   startTimers();
 }
 function go(tab) {
+  hideRetry();
   S.tab = tab;
   closeMenu();
   [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.classList.toggle('on', b.id === 'nv-' + tab); });
@@ -249,7 +271,7 @@ function poll() {
     S.nbAl = n; setBadge(n);
   }).catch(function (e) { if (/SESSION/.test(String(e && e.message))) logout(); });
 }
-function startTimers() { stopTimers(); pollT = setInterval(poll, 30000); alT = setInterval(function () { if (S.tab === 'alertes' && !document.hidden && $('#sheet').hidden) loadAlertes(); }, 20000); }
+function startTimers() { stopTimers(); pollT = setInterval(poll, 20000); alT = setInterval(function () { if (S.tab === 'alertes' && !document.hidden && $('#sheet').hidden) loadAlertes(); }, 20000); }
 function stopTimers() { clearInterval(pollT); clearInterval(alT); }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
 
@@ -260,7 +282,7 @@ function viewDispos() {
   $('#view').innerHTML = '<div class="quick"><button class="btn primary big" data-act="ceSoir">⚡ Ce soir 19h → demain 6h</button><div class="row"><button class="btn big" data-act="plage">＋ Plage / récurrence</button><button class="btn big" data-act="conges">🏖️ Congés</button></div></div><div id="cal"><p class="hint center">Chargement…</p></div>';
   loadMois();
 }
-function loadMois() { api('getMois', S.dm.y, S.dm.m + 1).then(function (d) { S.dmData = d; drawMois(); }).catch(fail); }
+function loadMois() { var y = S.dm.y, m = S.dm.m + 1; swr('mois' + y + '-' + m, function () { return api('getMois', y, m); }, function (d) { if (S.dm.y === y && S.dm.m + 1 === m) { S.dmData = d; drawMois(); } }).catch(fail); }
 function cptMasque(m) { var c = { '1': 0, '2': 0, '3': 0, '4': 0 }; if (m) for (var i = 0; i < m.length; i++) if (c[m[i]] !== undefined) c[m[i]] += 24 / m.length; return c; }
 function resumeJour(m) {
   var c = cptMasque(m), o = c['2'] + c['3'], max = Math.max(c['1'], o, c['4']);
@@ -426,7 +448,7 @@ function viewAnnuaire() {
   var resp = S.me.role === 'RESPONSABLE';
   $('#view').innerHTML = (resp ? '<button class="btn primary big" data-act="ctNew">＋ Ajouter un numéro</button><p></p>' : '') +
     '<input id="an-q" class="srch" type="search" placeholder="🔍 Rechercher un nom, un numéro…"><div id="an-list"><p class="hint center">Chargement…</p></div>';
-  api('getAnnuaire').then(function (l) { S.ann = l; drawAnnuaire(); }).catch(fail);
+  swr('ann', function () { return api('getAnnuaire'); }, function (l) { S.ann = l; if (S.tab === 'annuaire' && $('#an-list')) drawAnnuaire(); }).catch(fail);
 }
 function drawAnnuaire() {
   var resp = S.me.role === 'RESPONSABLE', q = (($('#an-q') || {}).value || '').toLowerCase().trim(), cats = {}, h = '';
@@ -536,7 +558,7 @@ function drBat(id) { return (S.dr.batteries || []).filter(function (b) { return 
 function drJour(id) { return (S.dr.journal || []).filter(function (j) { return j.droneId === id; }); }
 function viewDrones() {
   $('#view').innerHTML = '<p class="hint center">Chargement…</p>';
-  api('getDrones').then(function (r) { S.dr = r; drawDrones(); }).catch(fail);
+  swr('dr', function () { return api('getDrones'); }, function (r) { S.dr = r; if (S.tab === 'drones') drawDrones(); }).catch(fail);
 }
 function drReload(then) { return api('getDrones').then(function (r) { S.dr = r; if (S.tab === 'drones') drawDrones(); if (then) then(); }); }
 function drawDrones() {
@@ -658,7 +680,7 @@ function pinModal(titre, r) {
 function guard(fn) { if (S.busy) return; S.busy = true; var p; try { p = fn(); } catch (e) { S.busy = false; throw e; } Promise.resolve(p).catch(fail).then(function () { S.busy = false; }); }
 function val(id) { var e = $('#' + id); return e ? e.value.trim() : ''; }
 var ACT = {
-  login: function () { guard(function () { var em = val('lg-email'), pin = val('lg-pin'); return call('login', em, pin).then(function (r) { S.token = r.token; S.me = r.agent; ls('token', r.token); ls('email', em); start(); }); }); },
+  login: function () { guard(function () { var em = val('lg-email'), pin = val('lg-pin'); return call('login', em, pin).then(function (r) { S.token = r.token; S.me = r.agent; ls('token', r.token); ls('me', JSON.stringify(r.agent)); ls('email', em); start(); }); }); },
   logout: function () { logout(); },
   menu: function (t) { var m = $('#menu'), open = m.hidden; m.hidden = !open; t.setAttribute('aria-expanded', open ? 'true' : 'false'); },
   notifOn: function () {
@@ -678,7 +700,8 @@ var ACT = {
     openSheet('<h2>Diagnostic des notifications</h2>' + L.map(function (r) { return '<div class="li" style="cursor:default"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '<p class="hint">Si une ligne est en MAJUSCULES ou rouge dans votre cas, envoyez une capture de cet écran.</p><p></p><button class="btn primary big" data-act="closeSheet">Fermer</button>');
   },
   notifTest: function () { guard(function () { return api('testerPush').then(function (r) { toast(r.info, !r.ok); }); }); },
-  tab: function (t) { go(t.getAttribute('data-tab')); },
+  tab: function (t) { S.touched = true; go(t.getAttribute('data-tab')); },
+  retry: function () { hideRetry(); if (S.me) go(S.tab); else location.reload(); },
   closeSheet: closeSheet,
   mois: function (t) { var d = +t.getAttribute('data-d'); S.dm.m += d; if (S.dm.m < 0) { S.dm.m = 11; S.dm.y--; } if (S.dm.m > 11) { S.dm.m = 0; S.dm.y++; } loadMois(); },
   ceSoir: function () { guard(function () { return api('appliquerPlage', { date: iso(new Date()), debut: 19, fin: 6, statut: '1', repeter: false }).then(function () { toast('✅ Ajouté : ce soir 19h → demain 6h'); if (S.tab === 'dispos') loadMois(); }); }); },
@@ -736,7 +759,11 @@ var ACT = {
     drawEditor();
   },
   edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 48; i++) { if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 38) m[i] = br; else if (p === 'matin' && i < 12) m[i] = br; } drawEditor(); },
-  edSave: function () { guard(function () { return api('setMasqueJour', S.ed.date, S.ed.mask.join('')).then(function () { closeSheet(); toast('✅ Enregistré'); loadMois(); }); }); },
+  edSave: function () {
+    var d = S.ed.date, m = S.ed.mask.join(''), avant = S.dmData[d];
+    S.dmData[d] = m; closeSheet(); drawMois(); toast('✅ Enregistré');
+    api('setMasqueJour', d, m).then(function () { try { localStorage.removeItem('dts_' + ckey('mois' + d.slice(0, 4) + '-' + Number(d.slice(5, 7)))); } catch (e) {} }).catch(function (e) { if (avant === undefined) delete S.dmData[d]; else S.dmData[d] = avant; drawMois(); fail(e); toast('⚠️ Enregistrement non confirmé : vérifiez le jour ' + d, true); });
+  },
   gv: function (t) { S.gv = t.getAttribute('data-v'); viewGlobal(); },
   gj: function (t) { S.gd = addDays(S.gd, +t.getAttribute('data-d')); loadJour(); },
   gy: function (t) { S.gy += +t.getAttribute('data-d'); loadAnnee(); },
@@ -819,12 +846,17 @@ if (CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('COLLEZ') !== 0) {
 function erreurAmorce(titre, texte) {
   $('#app').innerHTML = '<div class="login"><div class="logo">📡</div><h1>' + esc(titre) + '</h1><p class="sub">' + esc(texte) + '</p><button class="btn primary big" onclick="location.reload()">Réessayer</button></div>';
 }
+try { fetch(CFG.API_URL, { mode: 'no-cors' }).catch(function () {}); } catch (e) {} // réveille le serveur Google pendant que l'écran s'affiche
 var tk = ls('token');
 if (!CFG.API_URL || CFG.API_URL.indexOf('COLLEZ') === 0) {
   erreurAmorce('Configuration manquante', 'Renseignez API_URL dans le fichier config.js.');
 } else if (tk) {
   S.token = tk;
-  call('moi', tk).then(function (a) { S.me = a; start(); }).catch(function (e) {
+  var me0 = null; try { me0 = JSON.parse(ls('me') || 'null'); } catch (e) { me0 = null; }
+  if (me0 && me0.id) {
+    S.me = me0; start(); // ouverture immédiate ; la session est vérifiée en arrière-plan
+    call('moi', tk).then(function (a) { S.me = a; ls('me', JSON.stringify(a)); }).catch(function (e) { if (/SESSION/.test(String((e && e.message) || e))) { logout(); toast('Session expirée, reconnectez-vous.', true); } });
+  } else call('moi', tk).then(function (a) { S.me = a; ls('me', JSON.stringify(a)); start(); }).catch(function (e) {
     var m = String((e && e.message) || e);
     if (/SESSION/.test(m)) { ls('token', null); showLogin(); } else erreurAmorce('Connexion impossible', m);
   });
