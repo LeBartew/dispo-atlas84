@@ -66,7 +66,7 @@ input[type=checkbox],input[type=radio]{width:auto}
 .day.dom2{background:color-mix(in srgb,var(--orange) 50%,var(--fond))}
 .day.dom4{background:color-mix(in srgb,var(--non) 50%,var(--fond))}
 .day.today{outline:2px solid var(--rouge);outline-offset:1px}
-.mb{display:grid;grid-template-columns:repeat(24,1fr);width:100%;height:4px;border-radius:2px;overflow:hidden;background:rgba(128,128,128,.28)}
+.mb{display:grid;grid-template-columns:repeat(48,1fr);width:100%;height:4px;border-radius:2px;overflow:hidden;background:rgba(128,128,128,.28)}
 .mb i{display:block}
 .s1{--c:var(--vert)}.s2,.s3{--c:var(--orange)}.s4{--c:var(--non)}
 .mb i.s1,.mb i.s2,.mb i.s3,.mb i.s4{background:var(--c)}
@@ -80,6 +80,10 @@ input[type=checkbox],input[type=radio]{width:auto}
 .quick .row{gap:8px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--gris);margin-top:10px;align-items:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px;border:1px solid var(--ligne)}
+.hb.mx{border-color:var(--ligne);color:var(--txt)}.hb.mx small{color:inherit}.hgrid.g30 .hb{padding:9px 0;font-size:13px}
+.dr{border-left:5px solid var(--ligne)}.dr.e-OK{border-left-color:var(--vert)}.dr.e-ATTENTION{border-left-color:var(--orange)}.dr.e-HS{border-left-color:var(--non)}
+.tag.or{background:color-mix(in srgb,var(--orange) 18%,var(--fond));border-color:var(--orange)}.tag.gr{color:var(--gris)}
+.jl{padding:9px 0;border-top:1px solid var(--ligne);font-size:14px}.jl:first-child{border-top:0}.jl small{color:var(--gris);display:block}
 .hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
 .hb{border:1px solid var(--ligne);background:var(--fond);color:var(--txt);border-radius:9px;padding:11px 0;font:inherit;font-weight:600;cursor:pointer}
 .hb.on{background:var(--vert);border-color:var(--vert);color:#fff}
@@ -89,6 +93,7 @@ input[type=checkbox],input[type=radio]{width:auto}
 .tabs2{display:flex;gap:6px;margin-bottom:10px}.tabs2 .chip{flex:1;text-align:center}
 .strip{display:grid;grid-template-columns:repeat(24,1fr);gap:1px}
 .strip i{height:16px;background:var(--ligne);border-radius:2px}.strip i.s1,.strip i.s2,.strip i.s3,.strip i.s4{background:var(--c)}.strip i.now{outline:2px solid var(--rouge);z-index:1}
+.strip.h48{grid-template-columns:repeat(48,1fr);gap:0}.strip.h48 i:nth-child(even){border-right:1px solid var(--carte)}
 .strip.hd i{height:auto;background:none;font-size:8.5px;text-align:center;color:var(--gris);font-style:normal}
 .strip.cnt i{height:22px;font-size:11px;font-style:normal;text-align:center;line-height:22px;color:var(--txt);background:var(--non-bg)}
 .strip.cnt i.p{background:var(--vert);color:#fff;font-weight:700}
@@ -162,8 +167,12 @@ function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + p
 function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
 function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
 function longDate(s) { var d = parse(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); }
+function sl(i) { var h = Math.floor(i / 2); return h + 'h' + (i % 2 ? '30' : ''); }
+function fh(n) { n = Math.round(n * 2) / 2; var h = Math.floor(n), r = n - h; return r ? h + 'h30' : h + 'h'; }
 function nbh(m) { return m ? (m.match(/1/g) || []).length : 0; }
 function lvl(n) { return n <= 0 ? 0 : n <= 6 ? 1 : n <= 12 ? 2 : n < 24 ? 3 : 4; }
+function slotNow() { var d = new Date(); return d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0); }
+var COL = { '0': 'var(--fond)', '1': 'var(--vert)', '2': 'var(--orange)', '3': 'var(--orange)', '4': 'var(--non)' };
 function fmtTel(t) { return t ? '<a href="tel:' + esc(t.replace(/\s/g, '')) + '">' + esc(t) + '</a>' : ''; }
 function nomAg(a) { return esc(a.grade + ' ' + a.nom + ' ' + a.prenom); }
 
@@ -192,7 +201,7 @@ function closeSheet() { $('#sheet').hidden = true; $('#sheet-c').innerHTML = '';
 /* ---------- Connexion ---------- */
 function showLogin() {
   S.token = null; S.me = null;
-  $('#app').innerHTML = '<div class="login"><div class="logo">🚁</div><h1>ATLAS84</h1><p class="sub">Disponibilités télépilotes · Sapeurs-pompiers</p><div class="card">' +
+  $('#app').innerHTML = '<div class="login"><div class="logo"><img src="icons/logo.png" alt="ATLAS84" width="150" height="150" style="display:block;margin:0 auto;border-radius:50%"></div><h1>ATLAS84</h1><p class="sub">Disponibilités télépilotes · Sapeurs-pompiers</p><div class="card">' +
     '<label>Adresse e-mail</label><input id="lg-email" type="email" inputmode="email" autocomplete="username" value="' + esc(ls('email')) + '">' +
     '<label>Code PIN</label><input id="lg-pin" type="password" inputmode="numeric" autocomplete="current-password">' +
     '<p></p><button class="btn primary big" data-act="login">Se connecter</button>' +
@@ -200,10 +209,10 @@ function showLogin() {
 }
 function logout() { ls('token', null); stopTimers(); os(function (OS) { return OS.logout(); }); showLogin(); }
 function start() {
-  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['rapport', '📝', 'Rapport'], ['fiche', '👤', 'Fiche']];
+  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['rapport', '📝', 'Rapport'], ['drones', '🚁', 'Drones'], ['fiche', '👤', 'Fiche']];
   if (S.me.role === 'RESPONSABLE') tabs.push(['gestion', '⚙️', 'Gestion']);
   var bas = ['dispos', 'global', 'alertes', 'annuaire', 'rapport'];
-  $('#app').innerHTML = '<header><div class="hl"><button class="hmenu" data-act="menu" aria-label="Menu" aria-expanded="false">☰<em class="bdg bh" id="bdg-h" hidden></em></button><b>ATLAS84</b></div><small>' + esc(S.me.grade + ' ' + S.me.nom) + '<br>' + esc(S.me.centre) + (S.me.role === 'RESPONSABLE' ? ' · Resp.' : '') + '</small></header>' +
+  $('#app').innerHTML = '<header><div class="hl"><button class="hmenu" data-act="menu" aria-label="Menu" aria-expanded="false">☰<em class="bdg bh" id="bdg-h" hidden></em></button><img src="icons/logo.png" alt="" width="34" height="34" style="border-radius:50%;margin-right:8px"><b>ATLAS84</b></div><small>' + esc(S.me.grade + ' ' + S.me.nom) + '<br>' + esc(S.me.centre) + (S.me.role === 'RESPONSABLE' ? ' · Resp.' : '') + '</small></header>' +
     '<div class="menu" id="menu" hidden>' + tabs.map(function (t) { return '<button class="mi" data-act="tab" data-tab="' + t[0] + '" id="mn-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg bm" id="bdg-m" hidden></em>' : '') + '</button>'; }).join('') + '<button class="mi sep" data-act="logout"><span>🚪</span>Se déconnecter</button></div>' +
     '<main id="view"></main><nav>' +
     tabs.filter(function (t) { return bas.indexOf(t[0]) >= 0; }).map(function (t) { return '<button data-act="tab" data-tab="' + t[0] + '" id="nv-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg" id="bdg" hidden></em>' : '') + '</button>'; }).join('') + '</nav>';
@@ -218,7 +227,7 @@ function go(tab) {
   [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.classList.toggle('on', b.id === 'nv-' + tab); });
   [].forEach.call(document.querySelectorAll('.mi[data-tab]'), function (b) { b.classList.toggle('on', b.id === 'mn-' + tab); });
   window.scrollTo(0, 0);
-  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, rapport: viewRapport, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
+  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, rapport: viewRapport, drones: viewDrones, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
 }
 var pollT = null, alT = null;
 function setBadge(n) { ['bdg', 'bdg-h', 'bdg-m'].forEach(function (id) { var b = document.getElementById(id); if (!b) return; b.hidden = !(n > 0); b.textContent = n; }); }
@@ -242,13 +251,13 @@ function viewDispos() {
   loadMois();
 }
 function loadMois() { api('getMois', S.dm.y, S.dm.m + 1).then(function (d) { S.dmData = d; drawMois(); }).catch(fail); }
-function cptMasque(m) { var c = { '1': 0, '2': 0, '3': 0, '4': 0 }; if (m) for (var i = 0; i < m.length; i++) if (c[m[i]] !== undefined) c[m[i]]++; return c; }
+function cptMasque(m) { var c = { '1': 0, '2': 0, '3': 0, '4': 0 }; if (m) for (var i = 0; i < m.length; i++) if (c[m[i]] !== undefined) c[m[i]] += 24 / m.length; return c; }
 function resumeJour(m) {
   var c = cptMasque(m), o = c['2'] + c['3'], max = Math.max(c['1'], o, c['4']);
   if (!max) return { cls: 'l0', txt: '' };
-  if (c['4'] === max) return { cls: 'dom4', txt: '✕' + c['4'] + 'h' };
-  if (o === max) return { cls: 'dom2', txt: (c['2'] >= c['3'] ? 'A' : 'G') + ' ' + o + 'h' };
-  return { cls: 'l' + lvl(c['1']), txt: c['1'] + 'h' };
+  if (c['4'] === max) return { cls: 'dom4', txt: '✕' + fh(c['4']) };
+  if (o === max) return { cls: 'dom2', txt: (c['2'] >= c['3'] ? 'A' : 'G') + ' ' + fh(o) };
+  return { cls: 'l' + lvl(c['1']), txt: fh(c['1']) };
 }
 function drawMois() {
   var y = S.dm.y, m = S.dm.m, off = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), today = iso(new Date());
@@ -258,18 +267,26 @@ function drawMois() {
   for (var d = 1; d <= nd; d++) {
     var ds = y + '-' + pad(m + 1) + '-' + pad(d), mk = S.dmData[ds], r = resumeJour(mk);
     h += '<button class="day ' + r.cls + (ds === today ? ' today' : '') + '" data-act="jour" data-date="' + ds + '"><span>' + d + '</span><small>' + r.txt + '</small><div class="mb">' +
-      (mk || new Array(25).join('0')).split('').map(function (v) { return '<i class="s' + v + '"></i>'; }).join('') + '</div></button>';
+      (mk || new Array(49).join('0')).split('').map(function (v) { return '<i class="s' + v + '"></i>'; }).join('') + '</div></button>';
   }
-  h += '</div><div class="legend2"><span><i class="dot s1"></i>Disponible</span><span><i class="dot s2"></i>Astreinte (A) / Garde CIS (G)</span><span><i class="dot s4"></i>Indisponible (✕)</span></div><p class="hint">Touchez un jour pour le détail heure par heure. La barre sous le numéro montre les 24 heures.</p></div>';
+  h += '</div><div class="legend2"><span><i class="dot s1"></i>Disponible</span><span><i class="dot s2"></i>Astreinte (A) / Garde CIS (G)</span><span><i class="dot s4"></i>Indisponible (✕)</span></div><p class="hint">Touchez un jour pour le détail heure par heure. La barre sous le numéro montre la journée (créneaux de 30 min).</p></div>';
   var el = $('#cal'); if (el) el.innerHTML = h;
 }
 var BROSSES = [['1', 'Disponible'], ['2', 'Astreinte'], ['3', 'Garde CIS'], ['4', 'Indisponible (congés)'], ['0', 'Effacer']];
 var LETTRE = { '2': 'A', '3': 'G', '4': '✕' };
 function drawEditor() {
   var e = S.ed, br = S.brush || '1';
-  var h = '<h2>' + longDate(e.date) + '</h2><p class="hint">1. Choisissez un statut. 2. Touchez les heures concernées (19h = de 19h à 20h).</p><div class="chips">' +
-    BROSSES.map(function (b) { return '<button class="chip brush' + (br === b[0] ? ' on' : '') + '" data-act="brush" data-b="' + b[0] + '"><i class="dot s' + b[0] + '"></i>' + b[1] + '</button>'; }).join('') + '</div><div class="hgrid">';
-  for (var i = 0; i < 24; i++) { var c = e.mask[i]; h += '<button class="hb s' + c + '" data-act="hr" data-h="' + i + '">' + i + 'h' + (LETTRE[c] ? '<small>' + LETTRE[c] + '</small>' : '') + '</button>'; }
+  var h = '<h2>' + longDate(e.date) + '</h2><p class="hint">1. Choisissez un statut. 2. Touchez les créneaux concernés.</p><div class="tabs2"><button class="chip' + (S.step30 ? '' : ' on') + '" data-act="step" data-v="h">Par heure</button><button class="chip' + (S.step30 ? ' on' : '') + '" data-act="step" data-v="30">Par 30 min</button></div><div class="chips">' +
+    BROSSES.map(function (b) { return '<button class="chip brush' + (br === b[0] ? ' on' : '') + '" data-act="brush" data-b="' + b[0] + '"><i class="dot s' + b[0] + '"></i>' + b[1] + '</button>'; }).join('') + '</div><div class="hgrid' + (S.step30 ? ' g30' : '') + '">';
+  if (S.step30) {
+    for (var i = 0; i < 48; i++) { var c = e.mask[i]; h += '<button class="hb s' + c + '" data-act="hr" data-h="' + i + '">' + sl(i) + (LETTRE[c] ? '<small>' + LETTRE[c] + '</small>' : '') + '</button>'; }
+  } else {
+    for (var j = 0; j < 24; j++) {
+      var a = e.mask[2 * j], b = e.mask[2 * j + 1];
+      if (a === b) h += '<button class="hb s' + a + '" data-act="hr" data-h="' + j + '">' + j + 'h' + (LETTRE[a] ? '<small>' + LETTRE[a] + '</small>' : '') + '</button>';
+      else h += '<button class="hb mx" style="background:linear-gradient(90deg,' + COL[a] + ' 50%,' + COL[b] + ' 50%)" data-act="hr" data-h="' + j + '">' + j + 'h<small>½</small></button>';
+    }
+  }
   h += '</div><p class="hint" style="margin:0 0 6px">Raccourcis (avec le statut choisi) :</p><div class="chips"><button class="chip" data-act="edp" data-p="all">Toute la journée</button><button class="chip" data-act="edp" data-p="soir">19h → minuit</button><button class="chip" data-act="edp" data-p="matin">minuit → 6h</button><button class="chip" data-act="edp" data-p="none">Tout effacer</button></div>' +
     '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="edSave">Enregistrer</button></div>';
   $('#sheet-c').innerHTML = h;
@@ -277,13 +294,13 @@ function drawEditor() {
 function plageForm(deb, fin, date, o) {
   o = o || {};
   var op = '', f = '', i, st = o.statut || '1';
-  for (i = 0; i < 24; i++) op += '<option value="' + i + '"' + (i === deb ? ' selected' : '') + '>' + i + 'h</option>';
-  for (i = 1; i <= 24; i++) f += '<option value="' + i + '"' + (i === fin ? ' selected' : '') + '>' + (i === 24 ? 'minuit (24h)' : i + 'h') + '</option>';
+  for (i = 0; i < 48; i++) op += '<option value="' + i + '"' + (i === deb ? ' selected' : '') + '>' + sl(i) + '</option>';
+  for (i = 1; i <= 48; i++) f += '<option value="' + i + '"' + (i === fin ? ' selected' : '') + '>' + (i === 48 ? 'minuit (24h)' : sl(i)) + '</option>';
   var jours = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
   var until = o.until || new Date().getFullYear() + '-12-31';
   openSheet('<h2>' + (o.titre || 'Ajouter une plage') + '</h2><label>Statut</label><select id="pl-st">' +
     BROSSES.map(function (b) { return '<option value="' + b[0] + '"' + (b[0] === st ? ' selected' : '') + '>' + (b[0] === '0' ? 'Effacer (retirer le statut)' : b[1]) + '</option>'; }).join('') + '</select>' +
-    '<p></p><div class="chips"><button class="chip" data-act="preset" data-d="19" data-f="6">⚡ Nuit 19h→6h</button><button class="chip" data-act="preset" data-d="6" data-f="19">Jour 6h→19h</button><button class="chip" data-act="preset" data-d="0" data-f="24">24h/24</button></div>' +
+    '<p></p><div class="chips"><button class="chip" data-act="preset" data-d="38" data-f="12">⚡ Nuit 19h→6h</button><button class="chip" data-act="preset" data-d="12" data-f="38">Jour 6h→19h</button><button class="chip" data-act="preset" data-d="0" data-f="48">24h/24</button></div>' +
     '<label>Date de début</label><input type="date" id="pl-date" value="' + date + '">' +
     '<div class="row"><div><label>De</label><select id="pl-deb">' + op + '</select></div><div><label>À</label><select id="pl-fin">' + f + '</select></div></div>' +
     '<p class="hint" id="pl-hint"></p>' +
@@ -304,7 +321,8 @@ function plDates() {
 function updHint() {
   var el = $('#pl-hint'); if (!el) return;
   var d = +$('#pl-deb').value, f = +$('#pl-fin').value;
-  var t = f <= d ? d + 'h → ' + (f === 24 ? 'minuit' : f + 'h') + ' le lendemain' : d + 'h → ' + (f === 24 ? 'minuit' : f + 'h') + ' (même jour)';
+  var fe = f === 48 ? 'minuit' : sl(f);
+  var t = f <= d ? sl(d) + ' → ' + fe + ' le lendemain' : sl(d) + ' → ' + fe + ' (même jour)';
   if ($('#pl-rep').checked) t += ' · ' + plDates().length + ' jour(s) concerné(s)';
   el.textContent = t;
   $('#pl-repbox').hidden = !$('#pl-rep').checked;
@@ -321,16 +339,16 @@ function viewGlobal() {
 }
 function loadJour() {
   api('getGlobal', S.gd, S.gc).then(function (list) {
-    var now = new Date(), isToday = S.gd === iso(now), hn = now.getHours();
-    var cnt = []; for (var h = 0; h < 24; h++) cnt.push(list.filter(function (a) { return a.masque[h] === '1'; }).length);
+    var now = new Date(), isToday = S.gd === iso(now), hn = now.getHours(), sn = slotNow();
+    var cnt = []; for (var h = 0; h < 24; h++) cnt.push(list.filter(function (a) { return a.masque[2 * h] === '1' && a.masque[2 * h + 1] === '1'; }).length);
     var hd = '<div class="strip hd">' + cnt.map(function (_, i) { return '<i>' + i + '</i>'; }).join('') + '</div>';
     var html = '<div class="card"><div class="mnav"><button class="ib" data-act="gj" data-d="-1">‹</button><b>' + longDate(S.gd) + '</b><button class="ib" data-act="gj" data-d="1">›</button></div>' +
-      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles (vert) par heure</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
-      '<p class="hint">' + (cnt.every(function (n) { return n > 0; }) ? '✅ 24h/24 couvert' : '⚠️ ' + cnt.filter(function (n) { return n === 0; }).length + ' heure(s) sans pilote') + '</p></div>';
+      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles (vert) par heure pleine</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
+      '<p class="hint">Un pilote est compté sur une heure s\'il est disponible les deux demi-heures (détail à la demi-heure dans les barres ci-dessous).</p><p class="hint">' + (cnt.every(function (n) { return n > 0; }) ? '✅ 24h/24 couvert' : '⚠️ ' + cnt.filter(function (n) { return n === 0; }).length + ' heure(s) sans pilote') + '</p></div>';
     html += '<div class="card"><h3>Détail par agent (' + list.length + ')</h3>';
     if (!list.length) html += '<p class="hint">Aucun agent.</p>';
     list.forEach(function (a) {
-      html += '<div class="ag"><div class="nm"><span>' + nomAg(a) + '</span><small>' + esc(a.centre) + (a.tel ? ' · ' + fmtTel(a.tel) : '') + '</small></div><div class="strip">' + a.masque.split('').map(function (v, i) { return '<i class="' + (v !== '0' ? 's' + v : '') + (isToday && i === hn ? ' now' : '') + '"></i>'; }).join('') + '</div></div>';
+      html += '<div class="ag"><div class="nm"><span>' + nomAg(a) + '</span><small>' + esc(a.centre) + (a.tel ? ' · ' + fmtTel(a.tel) : '') + '</small></div><div class="strip h48">' + a.masque.split('').map(function (v, i) { return '<i class="' + (v !== '0' ? 's' + v : '') + (isToday && i === sn ? ' now' : '') + '"></i>'; }).join('') + '</div></div>';
     });
     $('#gbody').innerHTML = html + '<div class="legend2"><span><i class="dot s1"></i>Disponible</span><span><i class="dot s2"></i>Astreinte / Garde CIS</span><span><i class="dot s4"></i>Indisponible</span></div></div>';
   }).catch(fail);
@@ -465,11 +483,11 @@ function drawFiche(f) {
   var yrs = [], cy = new Date().getFullYear(); for (var y = cy; y >= cy - 3; y--) yrs.push(y);
   h += '<div class="card"><h2>' + nomAg(a) + '</h2><div class="hint" style="margin:0">' + esc(a.centre) + '<br>' + fmtTel(a.tel) + ' · ' + esc(a.email) + '</div>' +
     '<label>Année</label><select id="fyear">' + yrs.map(function (y) { return '<option' + (String(y) === String(f.annee) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
-  h += '<div class="card"><h3>Disponibilités données en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.heures + '</b><span>heures déclarées</span></div><div class="stat"><b>' + f.jours + '</b><span>jours avec dispo</span></div><div class="stat"><b>' + f.nuit + '</b><span>dont heures de nuit (19h–6h)</span></div><div class="stat"><b>' + f.avenir + '</b><span>heures à venir</span></div></div>';
+  h += '<div class="card"><h3>Disponibilités données en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + fh(f.heures) + '</b><span>heures déclarées</span></div><div class="stat"><b>' + f.jours + '</b><span>jours avec dispo</span></div><div class="stat"><b>' + fh(f.nuit) + '</b><span>dont heures de nuit (19h–6h)</span></div><div class="stat"><b>' + fh(f.avenir) + '</b><span>heures à venir</span></div></div>';
   var sx = f.statuts || {};
-  h += '<p class="hint">🟠 Astreinte : <b>' + (sx.astreinte || 0) + ' h</b> · Garde CIS : <b>' + (sx.garde || 0) + ' h</b> · 🔴 Indisponible : <b>' + (sx.indispo || 0) + ' h</b></p>';
+  h += '<p class="hint">🟠 Astreinte : <b>' + fh(sx.astreinte || 0) + '</b> · Garde CIS : <b>' + fh(sx.garde || 0) + '</b> · 🔴 Indisponible : <b>' + fh(sx.indispo || 0) + '</b></p>';
   var max = Math.max.apply(null, f.mois.concat([1]));
-  h += '<div class="bars">' + f.mois.map(function (v, i) { return '<div title="' + MOIS[i] + '"><span>' + (v || '') + '</span><em style="height:' + Math.round(v / max * 88) + '%"></em><span>' + MOIS[i].charAt(0).toUpperCase() + '</span></div>'; }).join('') + '</div><p class="hint center">Heures déclarées par mois</p></div>';
+  h += '<div class="bars">' + f.mois.map(function (v, i) { return '<div title="' + MOIS[i] + '"><span>' + (v ? Math.round(v) : '') + '</span><em style="height:' + Math.round(v / max * 88) + '%"></em><span>' + MOIS[i].charAt(0).toUpperCase() + '</span></div>'; }).join('') + '</div><p class="hint center">Heures déclarées par mois</p></div>';
   h += '<div class="card"><h3>Alertes d\'intervention en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.alertes.total + '</b><span>reçues</span></div><div class="stat"><b style="color:var(--vert)">' + f.alertes.oui + '</b><span>réponses « disponible »</span></div><div class="stat"><b style="color:var(--non)">' + f.alertes.non + '</b><span>réponses « non dispo »</span></div><div class="stat"><b>' + f.alertes.sansReponse + '</b><span>sans réponse</span></div></div></div>';
   if (own) {
     h += notifCard();
@@ -477,6 +495,95 @@ function drawFiche(f) {
       '<button class="btn big" data-act="logout">Se déconnecter</button>';
   }
   $('#view').innerHTML = h;
+}
+
+/* ---------- Drones ---------- */
+var ETAT_D = { OK: ['En service', 'ok'], ATTENTION: ['À surveiller', 'or'], HS: ['Hors service', 'ko'] };
+var ETAT_B = { OK: ['OK', 'ok'], SURVEILLER: ['À surveiller', 'or'], HS: ['Hors service', 'ko'] };
+var TYPE_J = { PANNE: '⚠️ Problème', ENTRETIEN: '🛠️ Entretien', INFO: 'ℹ️ Note' };
+function isResp() { return S.me && S.me.role === 'RESPONSABLE'; }
+function fdate(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+function fjour(le) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})$/.exec(le || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] : esc(le); }
+function fwBadge(d) {
+  if (!d.fwInstalle) return '<span class="tag gr">⚪ Firmware non renseigné</span>';
+  if (!d.fwDerniere) return '<span class="tag gr">⚪ Firmware ' + esc(d.fwInstalle) + ' (dernière version non renseignée)</span>';
+  if (d.fwInstalle === d.fwDerniere) return '<span class="tag ok">✅ Firmware à jour · ' + esc(d.fwInstalle) + '</span>';
+  return '<span class="tag or">🟠 Mise à jour à faire : ' + esc(d.fwInstalle) + ' → ' + esc(d.fwDerniere) + '</span>';
+}
+function revBadge(d) {
+  if (!d.revision) return '';
+  var j = Math.round((parse(d.revision) - parse(S.dr.today)) / 86400000);
+  if (j < 0) return '<span class="tag ko">🔧 Révision dépassée (' + fdate(d.revision) + ')</span>';
+  if (j <= 30) return '<span class="tag or">🔧 Révision dans ' + j + ' j (' + fdate(d.revision) + ')</span>';
+  return '<span class="tag gr">🔧 Révision le ' + fdate(d.revision) + '</span>';
+}
+function drById(id) { return (S.dr.drones || []).filter(function (d) { return d.id === id; })[0]; }
+function drBat(id) { return (S.dr.batteries || []).filter(function (b) { return b.droneId === id; }); }
+function drJour(id) { return (S.dr.journal || []).filter(function (j) { return j.droneId === id; }); }
+function viewDrones() {
+  $('#view').innerHTML = '<p class="hint center">Chargement…</p>';
+  api('getDrones').then(function (r) { S.dr = r; drawDrones(); }).catch(fail);
+}
+function drReload(then) { return api('getDrones').then(function (r) { S.dr = r; if (S.tab === 'drones') drawDrones(); if (then) then(); }); }
+function drawDrones() {
+  var D = S.dr.drones || [], ouv = (S.dr.journal || []).filter(function (j) { return j.statut === 'OUVERT'; }).length;
+  var nOK = D.filter(function (d) { return d.etat === 'OK'; }).length, nMaj = D.filter(function (d) { return d.fwInstalle && d.fwDerniere && d.fwInstalle !== d.fwDerniere; }).length;
+  var stock = (S.dr.batteries || []).filter(function (b) { return !b.droneId; });
+  var h = '<div class="card"><h2>🚁 Drones</h2><div class="stats"><div class="stat"><b>' + nOK + '/' + D.length + '</b><span>en service</span></div><div class="stat"><b style="color:' + (ouv ? 'var(--orange)' : 'inherit') + '">' + ouv + '</b><span>signalement(s) ouvert(s)</span></div></div>' +
+    (nMaj ? '<p class="hint">🟠 ' + nMaj + ' drone(s) avec mise à jour de firmware à faire.</p>' : '') +
+    (isResp() ? '<p></p><button class="btn big" data-act="drNew">＋ Ajouter un drone</button>' : '') + '</div>';
+  D.forEach(function (d) {
+    var e = ETAT_D[d.etat] || ETAT_D.OK, nb = drBat(d.id).length, no = drJour(d.id).filter(function (j) { return j.statut === 'OUVERT'; }).length;
+    h += '<div class="card dr e-' + esc(d.etat) + '" data-act="drOpen" data-id="' + esc(d.id) + '" style="cursor:pointer"><div class="nm" style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">' + esc(d.nom) + '</b><span class="tag ' + e[1] + '">' + e[0] + '</span></div>' +
+      (d.idUas ? '<div class="hint" style="margin:2px 0 6px">' + esc(d.idUas.toUpperCase()) + '</div>' : '') + '<div>' + fwBadge(d) + revBadge(d) + '</div><p class="hint">🔋 ' + nb + ' batterie(s)' + (no ? ' · <b style="color:var(--orange)">' + no + ' signalement(s) ouvert(s)</b>' : '') + '</p></div>';
+  });
+  if (!D.length) h += '<div class="card"><p class="hint">Aucun drone enregistré.</p></div>';
+  if (stock.length) h += '<div class="card"><h3>🔋 Batteries non affectées (' + stock.length + ')</h3>' + stock.map(function (b) { return batLine(b); }).join('') + '</div>';
+  $('#view').innerHTML = h;
+}
+function batLine(b) {
+  var e = ETAT_B[b.etat] || ETAT_B.OK;
+  return '<div class="li"' + (isResp() ? ' data-act="batEdit" data-id="' + esc(b.id) + '"' : ' style="cursor:default"') + '><span><b>' + esc(b.serie) + '</b><small>' + b.cycles + ' cycle(s)' + (b.note ? ' · ' + esc(b.note) : '') + '</small></span><span class="tag ' + e[1] + '">' + e[0] + '</span></div>';
+}
+function drDetail(id) {
+  var d = drById(id); if (!d) { closeSheet(); return; }
+  S.drId = id;
+  var e = ETAT_D[d.etat] || ETAT_D.OK, bats = drBat(id), jr = drJour(id), R = isResp();
+  var h = '<h2>🚁 ' + esc(d.nom) + '</h2><p><span class="tag ' + e[1] + '">' + e[0] + '</span></p>' +
+    (d.idUas || d.ns ? '<p class="hint" style="margin:0 0 8px">' + (d.idUas ? 'Identité : <b>' + esc(d.idUas.toUpperCase()) + '</b>' : '') + (d.idUas && d.ns ? '<br>' : '') + (d.ns ? 'N° de série : <b>' + esc(d.ns) + '</b>' : '') + '</p>' : '') +
+    '<div class="card" style="box-shadow:none;padding:12px;background:var(--fond)"><h3>Firmware</h3><div>' + fwBadge(d) + '</div>' +
+    '<p class="hint">Installé : <b>' + esc(d.fwInstalle || '—') + '</b> · Dernière version : <b>' + esc(d.fwDerniere || '—') + '</b>' + (d.fwVerifLe ? '<br>Vérifié à jour le ' + fdate(d.fwVerifLe) : '') + '</p>' +
+    (R ? '<p></p><button class="btn big" data-act="drVerif" data-id="' + esc(id) + '">✔ Vérifié à jour</button>' : '') + '</div>' +
+    '<p>' + revBadge(d) + '</p>' + (d.note ? '<p class="hint">' + esc(d.note) + '</p>' : '') +
+    '<h3>🔋 Batteries (' + bats.length + ')</h3>' + (bats.length ? bats.map(batLine).join('') : '<p class="hint">Aucune batterie affectée.</p>') +
+    (R ? '<p></p><button class="btn big" data-act="batNew" data-drone="' + esc(id) + '">＋ Ajouter une batterie</button>' : '') +
+    '<h3 style="margin-top:16px">📒 Journal (' + jr.length + ')</h3>' +
+    jr.slice(0, 40).map(function (j) {
+      return '<div class="jl"><b>' + (TYPE_J[j.type] || '') + '</b> <span class="tag ' + (j.statut === 'OUVERT' ? 'or' : 'ok') + '">' + (j.statut === 'OUVERT' ? 'à traiter' : 'résolu') + '</span><div>' + esc(j.texte) + '</div><small>' + fjour(j.le) + ' · ' + esc(j.parNom) + '</small>' +
+        (R ? '<div class="chips" style="margin-top:6px"><button class="btn small" data-act="pbSet" data-id="' + esc(j.id) + '" data-st="' + (j.statut === 'OUVERT' ? 'RESOLU' : 'OUVERT') + '">' + (j.statut === 'OUVERT' ? '✔ Marquer résolu' : 'Rouvrir') + '</button><button class="btn small" data-act="pbDel" data-id="' + esc(j.id) + '">Supprimer</button></div>' : '') + '</div>';
+    }).join('') + (jr.length ? '' : '<p class="hint">Rien de signalé.</p>') +
+    '<p></p><button class="btn big" data-act="pbNew" data-id="' + esc(id) + '">⚠️ Signaler un problème / ajouter une note</button><p></p>' +
+    '<div class="row">' + (R ? '<button class="btn" data-act="drEdit" data-id="' + esc(id) + '">✏️ Modifier</button>' : '') + '<button class="btn" data-act="closeSheet">Fermer</button></div>';
+  openSheet(h);
+}
+function selOpts(map, cur) { return Object.keys(map).map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + map[k][0] + '</option>'; }).join(''); }
+function drForm(d) {
+  d = d || {};
+  openSheet('<h2>' + (d.id ? 'Modifier le drone' : 'Nouveau drone') + '</h2><label>Nom</label><input id="dr-nom" value="' + esc(d.nom) + '" maxlength="40"><label>Numéro d\'identité (facultatif)</label><input id="dr-uas" value="' + esc(d.idUas) + '" maxlength="30" placeholder="uas-fr-xxxxxx" autocapitalize="none" autocomplete="off"><label>Numéro de série NS (facultatif)</label><input id="dr-ns" value="' + esc(d.ns) + '" maxlength="40" autocomplete="off"><label>État</label><select id="dr-etat">' + selOpts(ETAT_D, d.etat || 'OK') + '</select>' +
+    '<div class="row"><div><label>Firmware installé</label><input id="dr-fwi" value="' + esc(d.fwInstalle) + '" placeholder="ex. 10.01.0502"></div><div><label>Dernière version</label><input id="dr-fwd" value="' + esc(d.fwDerniere) + '" placeholder="ex. 10.01.0502"></div></div>' +
+    '<p class="hint">Si les deux versions sont identiques, le drone est affiché « à jour ». Le bouton « Vérifié à jour » les aligne.</p>' +
+    '<label>Prochaine révision (facultatif)</label><input type="date" id="dr-rev" value="' + esc(d.revision) + '"><label>Note (facultatif)</label><input id="dr-note" value="' + esc(d.note) + '" maxlength="200">' +
+    '<p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(d.id || '') + '">Annuler</button><button class="btn primary" data-act="drSave" data-id="' + esc(d.id || '') + '">Enregistrer</button></div>' +
+    (d.id ? '<p></p><button class="btn big" data-act="drDel" data-id="' + esc(d.id) + '" style="color:var(--non)">Supprimer ce drone</button>' : ''));
+}
+function batForm(b, droneId) {
+  b = b || {};
+  var cur = b.id ? b.droneId : (droneId || '');
+  openSheet('<h2>' + (b.id ? 'Modifier la batterie' : 'Nouvelle batterie') + '</h2><label>Numéro de série</label><input id="bt-serie" value="' + esc(b.serie) + '" maxlength="40"><div class="row"><div><label>Cycles</label><input id="bt-cyc" type="number" inputmode="numeric" min="0" value="' + (b.cycles || 0) + '"></div><div><label>État</label><select id="bt-etat">' + selOpts(ETAT_B, b.etat || 'OK') + '</select></div></div>' +
+    '<label>Affectée au drone</label><select id="bt-drone"><option value="">— En stock (aucun) —</option>' + (S.dr.drones || []).map(function (d) { return '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.nom) + '</option>'; }).join('') + '</select>' +
+    '<label>Note (facultatif)</label><input id="bt-note" value="' + esc(b.note) + '" maxlength="120">' +
+    '<p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(cur) + '">Annuler</button><button class="btn primary" data-act="batSave" data-id="' + esc(b.id || '') + '">Enregistrer</button></div>' +
+    (b.id ? '<p></p><button class="btn big" data-act="batDel" data-id="' + esc(b.id) + '" style="color:var(--non)">Supprimer cette batterie</button>' : ''));
 }
 
 /* ---------- Notifications ---------- */
@@ -556,22 +663,52 @@ var ACT = {
   closeSheet: closeSheet,
   mois: function (t) { var d = +t.getAttribute('data-d'); S.dm.m += d; if (S.dm.m < 0) { S.dm.m = 11; S.dm.y--; } if (S.dm.m > 11) { S.dm.m = 0; S.dm.y++; } loadMois(); },
   ceSoir: function () { guard(function () { return api('appliquerPlage', { date: iso(new Date()), debut: 19, fin: 6, statut: '1', repeter: false }).then(function () { toast('✅ Ajouté : ce soir 19h → demain 6h'); if (S.tab === 'dispos') loadMois(); }); }); },
-  plage: function () { plageForm(19, 6, iso(new Date())); },
-  conges: function () { var d = iso(new Date()); plageForm(0, 24, d, { statut: '4', rep: true, alljours: true, until: addDays(d, 6), titre: 'Congés / indisponibilité' }); },
+  plage: function () { plageForm(38, 12, iso(new Date())); },
+  conges: function () { var d = iso(new Date()); plageForm(0, 48, d, { statut: '4', rep: true, alljours: true, until: addDays(d, 6), titre: 'Congés / indisponibilité' }); },
   pall: function () { var bs = document.querySelectorAll('#pl-repbox .chip[data-j]'), tout = [].every.call(bs, function (b) { return b.classList.contains('on'); }); [].forEach.call(bs, function (b) { b.classList.toggle('on', !tout); }); updHint(); },
   brush: function (t) { S.brush = t.getAttribute('data-b'); drawEditor(); },
   preset: function (t) { $('#pl-deb').value = t.getAttribute('data-d'); $('#pl-fin').value = t.getAttribute('data-f'); updHint(); },
   pjour: function (t) { t.classList.toggle('on'); updHint(); },
   plSave: function () {
     guard(function () {
-      var rep = $('#pl-rep').checked, p = { date: val('pl-date'), debut: +val('pl-deb'), fin: +val('pl-fin'), statut: val('pl-st'), repeter: rep, jours: plJours(), jusqua: val('pl-until') };
+      var rep = $('#pl-rep').checked, p = { date: val('pl-date'), pas: 30, debut: +val('pl-deb'), fin: +val('pl-fin'), statut: val('pl-st'), repeter: rep, jours: plJours(), jusqua: val('pl-until') };
       if (!p.date) { toast('Choisissez une date.', true); return; }
       return api('appliquerPlage', p).then(function (r) { closeSheet(); toast('✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(); });
     });
   },
-  jour: function (t) { var d = t.getAttribute('data-date'); S.ed = { date: d, mask: (S.dmData[d] || new Array(25).join('0')).split('') }; openSheet(''); drawEditor(); },
-  hr: function (t) { var i = +t.getAttribute('data-h'); var br = S.brush || '1'; S.ed.mask[i] = (br !== '0' && S.ed.mask[i] === br) ? '0' : br; drawEditor(); },
-  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 24; i++) { if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 19) m[i] = br; else if (p === 'matin' && i < 6) m[i] = br; } drawEditor(); },
+  jour: function (t) { var d = t.getAttribute('data-date'); S.ed = { date: d, mask: (S.dmData[d] || new Array(49).join('0')).split('') }; openSheet(''); drawEditor(); },
+  drOpen: function (t) { drDetail(t.getAttribute('data-id')); },
+  drBack: function (t) { var id = t.getAttribute('data-id'); if (id && drById(id)) drDetail(id); else closeSheet(); },
+  drNew: function () { drForm(null); },
+  drEdit: function (t) { drForm(drById(t.getAttribute('data-id'))); },
+  drSave: function (t) {
+    var id = t.getAttribute('data-id');
+    guard(function () { return api('enregistrerDrone', { id: id, nom: val('dr-nom'), idUas: val('dr-uas'), ns: val('dr-ns'), etat: val('dr-etat'), fwInstalle: val('dr-fwi'), fwDerniere: val('dr-fwd'), revision: val('dr-rev'), note: val('dr-note') }).then(function (r) { toast('✅ Drone enregistré'); return drReload(function () { drDetail(r.id); }); }); });
+  },
+  drDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer ce drone ? Ses batteries seront remises en stock.')) return; guard(function () { return api('supprimerDrone', id).then(function () { closeSheet(); toast('Drone supprimé'); return drReload(); }); }); },
+  drVerif: function (t) { var id = t.getAttribute('data-id'); guard(function () { return api('verifierFirmware', id).then(function () { toast('✅ Firmware marqué à jour'); return drReload(function () { drDetail(id); }); }); }); },
+  batNew: function (t) { batForm(null, t.getAttribute('data-drone')); },
+  batEdit: function (t) { var id = t.getAttribute('data-id'); batForm((S.dr.batteries || []).filter(function (b) { return b.id === id; })[0]); },
+  batSave: function (t) {
+    var id = t.getAttribute('data-id'), dr = val('bt-drone');
+    guard(function () { return api('enregistrerBatterie', { id: id, serie: val('bt-serie'), cycles: val('bt-cyc'), etat: val('bt-etat'), droneId: dr, note: val('bt-note') }).then(function () { toast('✅ Batterie enregistrée'); return drReload(function () { if (dr) drDetail(dr); else closeSheet(); }); }); });
+  },
+  batDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer cette batterie ?')) return; guard(function () { return api('supprimerBatterie', id).then(function () { closeSheet(); toast('Batterie supprimée'); return drReload(); }); }); },
+  pbNew: function (t) {
+    var id = t.getAttribute('data-id');
+    openSheet('<h2>Journal · ' + esc((drById(id) || {}).nom) + '</h2><label>Type</label><select id="pb-type"><option value="PANNE">⚠️ Problème / panne</option><option value="ENTRETIEN">🛠️ Entretien effectué</option><option value="INFO">ℹ️ Simple note</option></select><label>Description</label><textarea id="pb-txt" rows="4" maxlength="400" placeholder="Ex. : hélice avant gauche fissurée, caméra thermique en erreur…"></textarea><p class="hint">Un problème passe le drone « à surveiller » ; le responsable décide ensuite.</p><p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(id) + '">Annuler</button><button class="btn primary" data-act="pbSave" data-id="' + esc(id) + '">Envoyer</button></div>');
+  },
+  pbSave: function (t) { var id = t.getAttribute('data-id'); guard(function () { return api('signalerProbleme', { droneId: id, type: val('pb-type'), texte: val('pb-txt') }).then(function () { toast('✅ Ajouté au journal'); return drReload(function () { drDetail(id); }); }); }); },
+  pbSet: function (t) { var id = t.getAttribute('data-id'), st = t.getAttribute('data-st'), d = S.drId; guard(function () { return api('traiterSignalement', id, st).then(function () { return drReload(function () { drDetail(d); }); }); }); },
+  pbDel: function (t) { var id = t.getAttribute('data-id'), d = S.drId; if (!confirm('Supprimer cette entrée du journal ?')) return; guard(function () { return api('supprimerSignalement', id).then(function () { return drReload(function () { drDetail(d); }); }); }); },
+  step: function (t) { S.step30 = t.getAttribute('data-v') === '30'; drawEditor(); },
+  hr: function (t) {
+    var i = +t.getAttribute('data-h'), br = S.brush || '1', m = S.ed.mask, idx = S.step30 ? [i] : [2 * i, 2 * i + 1];
+    var same = idx.every(function (k) { return m[k] === br; });
+    idx.forEach(function (k) { m[k] = (br !== '0' && same) ? '0' : br; });
+    drawEditor();
+  },
+  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 48; i++) { if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 38) m[i] = br; else if (p === 'matin' && i < 12) m[i] = br; } drawEditor(); },
   edSave: function () { guard(function () { return api('setMasqueJour', S.ed.date, S.ed.mask.join('')).then(function () { closeSheet(); toast('✅ Enregistré'); loadMois(); }); }); },
   gv: function (t) { S.gv = t.getAttribute('data-v'); viewGlobal(); },
   gj: function (t) { S.gd = addDays(S.gd, +t.getAttribute('data-d')); loadJour(); },
