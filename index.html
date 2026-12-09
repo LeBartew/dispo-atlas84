@@ -171,6 +171,16 @@ function sl(i) { var h = Math.floor(i / 2); return h + 'h' + (i % 2 ? '30' : '')
 function fh(n) { n = Math.round(n * 2) / 2; var h = Math.floor(n), r = n - h; return r ? h + 'h30' : h + 'h'; }
 function nbh(m) { return m ? (m.match(/1/g) || []).length : 0; }
 function lvl(n) { return n <= 0 ? 0 : n <= 6 ? 1 : n <= 12 ? 2 : n < 24 ? 3 : 4; }
+var SONS = [['alerte-bspp', 'Alerte BSPP'], ['sirene-pompier', 'Sirène sapeur-pompier'], ['sirene-usa', 'Sirène pompier (USA)'], ['alarme-incendie', 'Alarme incendie'], ['bip-birdy', 'Bip (Birdy)'], ['off', 'Aucun son']];
+var SON_AUDIO = null;
+function curSon() { var v = ls('son'); return SONS.some(function (x) { return x[0] === v; }) ? v : 'alerte-bspp'; }
+function stopSon() { try { if (SON_AUDIO) { SON_AUDIO.pause(); SON_AUDIO.currentTime = 0; } } catch (e) {} }
+function playSon(id) { id = id || curSon(); if (id === 'off') return; stopSon(); try { SON_AUDIO = new Audio('sounds/' + id + '.mp3'); var p = SON_AUDIO.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+function sonCard() {
+  return '<div class="card"><h3>🔊 Sonnerie d\'alerte</h3><p class="hint" style="margin:0 0 10px">Jouée quand l\'application est ouverte et qu\'une nouvelle alerte arrive. Téléphone verrouillé ou application fermée, le son de la notification est celui réglé dans Android / iPhone.</p>' +
+    '<select id="son-sel">' + SONS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === curSon() ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><p></p>' +
+    '<div class="row"><button class="btn" data-act="sonPlay">▶ Écouter</button><button class="btn" data-act="sonStop">■ Arrêter</button></div></div>';
+}
 function slotNow() { var d = new Date(); return d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0); }
 var COL = { '0': 'var(--fond)', '1': 'var(--vert)', '2': 'var(--orange)', '3': 'var(--orange)', '4': 'var(--non)' };
 function fmtTel(t) { return t ? '<a href="tel:' + esc(t.replace(/\s/g, '')) + '">' + esc(t) + '</a>' : ''; }
@@ -235,7 +245,7 @@ function closeMenu() { var m = $('#menu'); if (m) m.hidden = true; var b = $('.h
 function poll() {
   if (!S.token || document.hidden) return;
   api('compteurAlertes').then(function (n) {
-    if (S.nbAl >= 0 && n > S.nbAl) { try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {} toast('🚨 Nouvelle alerte d\'intervention', true); if (S.tab === 'alertes') loadAlertes(); }
+    if (S.nbAl >= 0 && n > S.nbAl) { playSon(); try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {} toast('🚨 Nouvelle alerte d\'intervention', true); if (S.tab === 'alertes') loadAlertes(); }
     S.nbAl = n; setBadge(n);
   }).catch(function (e) { if (/SESSION/.test(String(e && e.message))) logout(); });
 }
@@ -490,6 +500,7 @@ function drawFiche(f) {
   h += '<div class="bars">' + f.mois.map(function (v, i) { return '<div title="' + MOIS[i] + '"><span>' + (v ? Math.round(v) : '') + '</span><em style="height:' + Math.round(v / max * 88) + '%"></em><span>' + MOIS[i].charAt(0).toUpperCase() + '</span></div>'; }).join('') + '</div><p class="hint center">Heures déclarées par mois</p></div>';
   h += '<div class="card"><h3>Alertes d\'intervention en ' + esc(f.annee) + '</h3><div class="stats"><div class="stat"><b>' + f.alertes.total + '</b><span>reçues</span></div><div class="stat"><b style="color:var(--vert)">' + f.alertes.oui + '</b><span>réponses « disponible »</span></div><div class="stat"><b style="color:var(--non)">' + f.alertes.non + '</b><span>réponses « non dispo »</span></div><div class="stat"><b>' + f.alertes.sansReponse + '</b><span>sans réponse</span></div></div></div>';
   if (own) {
+    h += sonCard();
     h += notifCard();
     h += '<div class="card"><h3>🔒 Changer mon code PIN</h3><label>Ancien code</label><input id="pn-old" type="password" inputmode="numeric"><label>Nouveau code (6 à 12 chiffres)</label><input id="pn-new" type="password" inputmode="numeric"><p></p><button class="btn big" data-act="pinSave">Modifier le code</button></div>' +
       '<button class="btn big" data-act="logout">Se déconnecter</button>';
@@ -517,6 +528,9 @@ function revBadge(d) {
   if (j <= 30) return '<span class="tag or">🔧 Révision dans ' + j + ' j (' + fdate(d.revision) + ')</span>';
   return '<span class="tag gr">🔧 Révision le ' + fdate(d.revision) + '</span>';
 }
+function fm(min) { min = Math.round(min); var h = Math.floor(min / 60), m = min % 60; return h + 'h' + (m < 10 ? '0' : '') + m; }
+function drVols(id) { return (S.dr.vols || []).filter(function (v) { return v.droneId === id; }); }
+function drTotal(id) { return drVols(id).reduce(function (a, v) { return a + v.minutes; }, 0); }
 function drById(id) { return (S.dr.drones || []).filter(function (d) { return d.id === id; })[0]; }
 function drBat(id) { return (S.dr.batteries || []).filter(function (b) { return b.droneId === id; }); }
 function drJour(id) { return (S.dr.journal || []).filter(function (j) { return j.droneId === id; }); }
@@ -535,7 +549,7 @@ function drawDrones() {
   D.forEach(function (d) {
     var e = ETAT_D[d.etat] || ETAT_D.OK, nb = drBat(d.id).length, no = drJour(d.id).filter(function (j) { return j.statut === 'OUVERT'; }).length;
     h += '<div class="card dr e-' + esc(d.etat) + '" data-act="drOpen" data-id="' + esc(d.id) + '" style="cursor:pointer"><div class="nm" style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">' + esc(d.nom) + '</b><span class="tag ' + e[1] + '">' + e[0] + '</span></div>' +
-      (d.idUas ? '<div class="hint" style="margin:2px 0 6px">' + esc(d.idUas.toUpperCase()) + '</div>' : '') + '<div>' + fwBadge(d) + revBadge(d) + '</div><p class="hint">🔋 ' + nb + ' batterie(s)' + (no ? ' · <b style="color:var(--orange)">' + no + ' signalement(s) ouvert(s)</b>' : '') + '</p></div>';
+      (d.idUas ? '<div class="hint" style="margin:2px 0 6px">' + esc(d.idUas.toUpperCase()) + '</div>' : '') + '<div>' + fwBadge(d) + revBadge(d) + '</div><p class="hint">⏱ ' + fm(drTotal(d.id)) + ' de vol · 🔋 ' + nb + ' batterie(s)' + (no ? ' · <b style="color:var(--orange)">' + no + ' signalement(s) ouvert(s)</b>' : '') + '</p></div>';
   });
   if (!D.length) h += '<div class="card"><p class="hint">Aucun drone enregistré.</p></div>';
   if (stock.length) h += '<div class="card"><h3>🔋 Batteries non affectées (' + stock.length + ')</h3>' + stock.map(function (b) { return batLine(b); }).join('') + '</div>';
@@ -548,7 +562,7 @@ function batLine(b) {
 function drDetail(id) {
   var d = drById(id); if (!d) { closeSheet(); return; }
   S.drId = id;
-  var e = ETAT_D[d.etat] || ETAT_D.OK, bats = drBat(id), jr = drJour(id), R = isResp();
+  var e = ETAT_D[d.etat] || ETAT_D.OK, bats = drBat(id), jr = drJour(id), vols = drVols(id), R = isResp();
   var h = '<h2>🚁 ' + esc(d.nom) + '</h2><p><span class="tag ' + e[1] + '">' + e[0] + '</span></p>' +
     (d.idUas || d.ns ? '<p class="hint" style="margin:0 0 8px">' + (d.idUas ? 'Identité : <b>' + esc(d.idUas.toUpperCase()) + '</b>' : '') + (d.idUas && d.ns ? '<br>' : '') + (d.ns ? 'N° de série : <b>' + esc(d.ns) + '</b>' : '') + '</p>' : '') +
     '<div class="card" style="box-shadow:none;padding:12px;background:var(--fond)"><h3>Firmware</h3><div>' + fwBadge(d) + '</div>' +
@@ -557,6 +571,11 @@ function drDetail(id) {
     '<p>' + revBadge(d) + '</p>' + (d.note ? '<p class="hint">' + esc(d.note) + '</p>' : '') +
     '<h3>🔋 Batteries (' + bats.length + ')</h3>' + (bats.length ? bats.map(batLine).join('') : '<p class="hint">Aucune batterie affectée.</p>') +
     (R ? '<p></p><button class="btn big" data-act="batNew" data-drone="' + esc(id) + '">＋ Ajouter une batterie</button>' : '') +
+    '<h3 style="margin-top:16px">⏱ Heures de vol · total ' + fm(drTotal(id)) + '</h3>' +
+    (vols.length ? vols.slice(0, 15).map(function (v) {
+      return '<div class="li" style="cursor:default"><span><b>' + fdate(v.date) + '</b> · ' + fm(v.minutes) + '<small>' + esc(v.parNom) + (v.note ? ' · ' + esc(v.note) : '') + '</small></span>' + (R ? '<button class="btn small" data-act="volDel" data-id="' + esc(v.id) + '">Suppr.</button>' : '') + '</div>';
+    }).join('') + (vols.length > 15 ? '<p class="hint">' + (vols.length - 15) + ' vol(s) plus ancien(s) non affiché(s) (inclus dans le total).</p>' : '') : '<p class="hint">Aucun vol enregistré.</p>') +
+    '<p></p><button class="btn big" data-act="volNew" data-id="' + esc(id) + '">＋ Ajouter un vol</button>' +
     '<h3 style="margin-top:16px">📒 Journal (' + jr.length + ')</h3>' +
     jr.slice(0, 40).map(function (j) {
       return '<div class="jl"><b>' + (TYPE_J[j.type] || '') + '</b> <span class="tag ' + (j.statut === 'OUVERT' ? 'or' : 'ok') + '">' + (j.statut === 'OUVERT' ? 'à traiter' : 'résolu') + '</span><div>' + esc(j.texte) + '</div><small>' + fjour(j.le) + ' · ' + esc(j.parNom) + '</small>' +
@@ -694,6 +713,12 @@ var ACT = {
     guard(function () { return api('enregistrerBatterie', { id: id, serie: val('bt-serie'), cycles: val('bt-cyc'), etat: val('bt-etat'), droneId: dr, note: val('bt-note') }).then(function () { toast('✅ Batterie enregistrée'); return drReload(function () { if (dr) drDetail(dr); else closeSheet(); }); }); });
   },
   batDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer cette batterie ?')) return; guard(function () { return api('supprimerBatterie', id).then(function () { closeSheet(); toast('Batterie supprimée'); return drReload(); }); }); },
+  volNew: function (t) {
+    var id = t.getAttribute('data-id');
+    openSheet('<h2>Vol · ' + esc((drById(id) || {}).nom) + '</h2><label>Date du vol</label><input type="date" id="vl-date" value="' + iso(new Date()) + '"><div class="row"><div><label>Heures</label><input id="vl-h" type="number" inputmode="numeric" min="0" max="24" value="0"></div><div><label>Minutes</label><input id="vl-m" type="number" inputmode="numeric" min="0" max="59" value="0"></div></div><label>Intervention / remarque (facultatif)</label><input id="vl-note" maxlength="120" placeholder="Ex. : reconnaissance feu de forêt"><p class="hint">Temps total de vol effectué par les télépilotes sur ce drone ce jour-là.</p><p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(id) + '">Annuler</button><button class="btn primary" data-act="volSave" data-id="' + esc(id) + '">Enregistrer</button></div>');
+  },
+  volSave: function (t) { var id = t.getAttribute('data-id'), min = (+val('vl-h') || 0) * 60 + (+val('vl-m') || 0); guard(function () { return api('ajouterVol', { droneId: id, date: val('vl-date'), minutes: min, note: val('vl-note') }).then(function () { toast('✅ Vol enregistré'); return drReload(function () { drDetail(id); }); }); }); },
+  volDel: function (t) { var id = t.getAttribute('data-id'), d = S.drId; if (!confirm('Supprimer ce vol ?')) return; guard(function () { return api('supprimerVol', id).then(function () { return drReload(function () { drDetail(d); }); }); }); },
   pbNew: function (t) {
     var id = t.getAttribute('data-id');
     openSheet('<h2>Journal · ' + esc((drById(id) || {}).nom) + '</h2><label>Type</label><select id="pb-type"><option value="PANNE">⚠️ Problème / panne</option><option value="ENTRETIEN">🛠️ Entretien effectué</option><option value="INFO">ℹ️ Simple note</option></select><label>Description</label><textarea id="pb-txt" rows="4" maxlength="400" placeholder="Ex. : hélice avant gauche fissurée, caméra thermique en erreur…"></textarea><p class="hint">Un problème passe le drone « à surveiller » ; le responsable décide ensuite.</p><p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(id) + '">Annuler</button><button class="btn primary" data-act="pbSave" data-id="' + esc(id) + '">Envoyer</button></div>');
@@ -701,6 +726,8 @@ var ACT = {
   pbSave: function (t) { var id = t.getAttribute('data-id'); guard(function () { return api('signalerProbleme', { droneId: id, type: val('pb-type'), texte: val('pb-txt') }).then(function () { toast('✅ Ajouté au journal'); return drReload(function () { drDetail(id); }); }); }); },
   pbSet: function (t) { var id = t.getAttribute('data-id'), st = t.getAttribute('data-st'), d = S.drId; guard(function () { return api('traiterSignalement', id, st).then(function () { return drReload(function () { drDetail(d); }); }); }); },
   pbDel: function (t) { var id = t.getAttribute('data-id'), d = S.drId; if (!confirm('Supprimer cette entrée du journal ?')) return; guard(function () { return api('supprimerSignalement', id).then(function () { return drReload(function () { drDetail(d); }); }); }); },
+  sonPlay: function () { var v = $('#son-sel') ? $('#son-sel').value : ''; if (v === 'off') toast('Aucun son sélectionné.'); else playSon(v); },
+  sonStop: stopSon,
   step: function (t) { S.step30 = t.getAttribute('data-v') === '30'; drawEditor(); },
   hr: function (t) {
     var i = +t.getAttribute('data-h'), br = S.brush || '1', m = S.ed.mask, idx = S.step30 ? [i] : [2 * i, 2 * i + 1];
@@ -773,6 +800,7 @@ document.addEventListener('change', function (e) {
   else if (id === 'gc') { S.gc = e.target.value; if (S.gv === 'jour') loadJour(); else loadAnnee(); }
   else if (id === 'gdate' && e.target.value) { S.gd = e.target.value; loadJour(); }
   else if (id === 'fsel') viewFiche(e.target.value);
+  else if (id === 'son-sel') { ls('son', e.target.value); playSon(e.target.value); }
   else if (id === 'fyear') { S.fy = e.target.value; viewFiche(S.fid); }
 });
 document.addEventListener('input', function (e) { if (e.target.id === 'an-q') drawAnnuaire(); });
@@ -785,7 +813,7 @@ if (CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('COLLEZ') !== 0) {
   var base = location.pathname.replace(/[^\/]*$/, '');
   window.OneSignalDeferred.push(function (OS) {
     return OS.init({ appId: CFG.ONESIGNAL_APP_ID, serviceWorkerPath: base.slice(1) + 'push/OneSignalSDKWorker.js', serviceWorkerParam: { scope: base + 'push/' }, notifyButton: { enable: false }, allowLocalhostAsSecureOrigin: true })
-      .then(function () { S.osOk = true; }).catch(function (e) { S.osErr = String((e && e.message) || e); });
+      .then(function () { S.osOk = true; try { OS.Notifications.addEventListener('foregroundWillDisplay', function () { playSon(); }); } catch (e) {} }).catch(function (e) { S.osErr = String((e && e.message) || e); });
   });
 }
 function erreurAmorce(titre, texte) {
