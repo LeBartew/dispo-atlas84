@@ -54,6 +54,8 @@ input[type=checkbox],input[type=radio]{width:auto}
 .btn.small{padding:8px 10px;font-size:14px;font-weight:500}
 .btn:disabled{opacity:.5}
 .ib{font-size:22px;border:0;background:transparent;color:var(--txt);width:44px;height:40px;cursor:pointer}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px}.dot.d1{background:var(--vert)}.dot.d2{background:var(--orange)}
+.etat{border-radius:12px;padding:10px 14px;margin-bottom:10px;color:#fff;font-weight:700;font-size:16px}.etat small{display:block;font-weight:500;font-size:13px;margin-top:2px}.etat.e1{background:var(--vert)}.etat.e2{background:var(--orange);color:#1b1b1b}.etat.e4{background:var(--non)}
 .quick{display:grid;gap:8px;margin-bottom:12px}
 .hint{color:var(--gris);font-size:13px;margin:8px 0 0}.center{text-align:center}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -157,7 +159,7 @@ nav button.on{color:var(--rouge);font-weight:700}
 (function () {
 'use strict';
 var CFG = window.CFG || {};
-var S = { osOk: false, osErr: '', ann: [], token: null, me: null, tab: 'dispos', dm: null, dmData: {}, ed: null, gv: 'jour', gd: null, gc: '', gy: null, centres: [], agents: [], fy: null, fid: '', nbAl: -1, busy: false };
+var S = { mc: {}, mcPend: {}, osOk: false, osErr: '', ann: [], token: null, me: null, tab: 'dispos', dm: null, dmData: {}, ed: null, gv: 'jour', gd: null, gc: '', gy: null, centres: [], agents: [], fy: null, fid: '', nbAl: -1, busy: false };
 var JOURS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 var GRADES = ['Sapeur 2e classe', 'Sapeur 1re classe', 'Caporal', 'Caporal-chef', 'Sergent', 'Sergent-chef', 'Adjudant', 'Adjudant-chef', 'Lieutenant', 'Capitaine', 'Commandant', 'Lieutenant-colonel', 'Colonel', 'Infirmier', 'Médecin', 'Pharmacien', 'PATS'];
@@ -251,7 +253,7 @@ function go(tab) {
   window.scrollTo(0, 0);
   ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, rapport: viewRapport, drones: viewDrones, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
 }
-var pollT = null, alT = null;
+var pollT = null, alT = null, etT = null;
 function setBadge(n) { ['bdg', 'bdg-h', 'bdg-m'].forEach(function (id) { var b = document.getElementById(id); if (!b) return; b.hidden = !(n > 0); b.textContent = n; }); }
 function closeMenu() { var m = $('#menu'); if (m) m.hidden = true; var b = $('.hmenu'); if (b) b.setAttribute('aria-expanded', 'false'); }
 function poll() {
@@ -261,18 +263,59 @@ function poll() {
     S.nbAl = n; setBadge(n);
   }).catch(function (e) { if (/SESSION/.test(String(e && e.message))) logout(); });
 }
-function startTimers() { stopTimers(); pollT = setInterval(poll, 20000); alT = setInterval(function () { if (S.tab === 'alertes' && !document.hidden && $('#sheet').hidden) loadAlertes(); }, 20000); }
-function stopTimers() { clearInterval(pollT); clearInterval(alT); }
-document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+function startTimers() { stopTimers(); etT = setInterval(function () { if (!document.hidden) drawEtat(); }, 30000); pollT = setInterval(poll, 20000); alT = setInterval(function () { if (S.tab === 'alertes' && !document.hidden && $('#sheet').hidden) loadAlertes(); }, 20000); }
+function stopTimers() { clearInterval(pollT); clearInterval(alT); clearInterval(etT); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { poll(); drawEtat(); } });
 
 /* ---------- Mes disponibilités ---------- */
 function viewDispos() {
   var n = new Date();
   if (!S.dm) S.dm = { y: n.getFullYear(), m: n.getMonth() };
-  $('#view').innerHTML = '<div class="quick"><button class="btn primary big" data-act="ceSoir">⚡ Ce soir 19h → demain 6h</button><div class="row"><button class="btn big" data-act="plage">＋ Plage / récurrence</button><button class="btn big" data-act="conges">🏖️ Congés</button></div></div><div id="cal"><p class="hint center">Chargement…</p></div>';
+  $('#view').innerHTML = '<div id="etat"></div><div class="quick"><button class="btn primary big" data-act="dispoNow">⚡ Dispo immédiate</button><div class="row"><button class="btn big" data-act="plage">＋ Plage / récurrence</button><button class="btn big" data-act="conges">🏖️ Congés</button></div></div><div id="cal"><p class="hint center">Chargement…</p></div>';
+  drawEtat();
   loadMois();
 }
-function loadMois() { var y = S.dm.y, m = S.dm.m + 1; swr('mois' + y + '-' + m, function () { return api('getMois', y, m); }, function (d) { if (S.dm.y === y && S.dm.m + 1 === m) { S.dmData = d; drawMois(); } }).catch(fail); }
+function mkey(y, m) { return y + '-' + pad(m); }
+function loadMois(fresh) {
+  var y = S.dm.y, m = S.dm.m + 1, onData = function (d) { S.mc[mkey(y, m)] = d; if (S.dm.y === y && S.dm.m + 1 === m) { S.dmData = d; drawMois(); } drawEtat(); };
+  if (fresh) return api('getMois', y, m).then(function (d) { try { ls(ckey('mois' + y + '-' + m), JSON.stringify(d)); } catch (e) {} onData(d); }).catch(fail);
+  return swr('mois' + y + '-' + m, function () { return api('getMois', y, m); }, onData).catch(fail);
+}
+/** Masque (48 créneaux) d'un jour si son mois est chargé, sinon null. */
+function maskDe(dt) { var mo = S.mc[dt.slice(0, 7)]; return mo ? (mo[dt] || new Array(49).join('0')) : null; }
+function chargerMois(k) {
+  if (S.mcPend[k]) return; S.mcPend[k] = 1;
+  api('getMois', +k.slice(0, 4), +k.slice(5, 7)).then(function (d) { S.mc[k] = d; delete S.mcPend[k]; drawEtat(); }).catch(function () { delete S.mcPend[k]; });
+}
+var ETAT_LIB = { '1': ['Disponible', 'e1'], '2': ['Astreinte', 'e2'], '3': ['Garde CIS', 'e2'], '4': ['Indisponible (congés)', 'e4'], '0': ['Indisponible (aucune plage)', 'e4'] };
+function drawEtat() {
+  var el = $('#etat'); if (!el || S.tab !== 'dispos') return;
+  var now = new Date(), today = iso(now), sn = slotNow(), m0 = maskDe(today);
+  if (!m0) { chargerMois(today.slice(0, 7)); el.innerHTML = ''; return; }
+  var cur = m0[sn], lib = ETAT_LIB[cur] || ETAT_LIB['0'];
+  var lim = addDays(today, 62), found = null, fin = null, off, i, dt, mk;
+  var finNext = (function () { var y = now.getFullYear(), m = now.getMonth() + 2; if (m > 12) { m = 1; y++; } return new Date(y, m, 0); })();
+  for (off = 0; off < 63 && !found && !fin; off++) {
+    dt = addDays(today, off);
+    if (dt > iso(finNext)) { fin = addDays(today, off - 1); break; }
+    mk = maskDe(dt);
+    if (!mk) { chargerMois(dt.slice(0, 7)); fin = 'attente'; break; }
+    for (i = (off === 0 ? sn + 1 : 0); i < 48; i++) if (mk[i] !== cur) { found = { off: off, i: i }; break; }
+  }
+  var fr = function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }, sub = '';
+  if (found) {
+    var o = found.off, k = found.i;
+    if (k === 0) { o--; k = 48; }
+    var t = k === 48 ? 'minuit' : sl(k);
+    sub = o === 0 ? 'jusqu\'à ' + t : (o === 1 && k !== 48) ? 'jusqu\'à demain ' + t : k === 48 ? 'jusqu\'à minuit le ' + fr(addDays(today, o)) : 'jusqu\'au ' + fr(addDays(today, o)) + ' à ' + t;
+  } else if (fin && fin !== 'attente') sub = cur === '0' ? 'aucune disponibilité saisie à venir' : 'au moins jusqu\'au ' + fr(fin);
+  el.innerHTML = '<div class="etat ' + lib[1] + '">État actuel : ' + lib[0] + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+}
+function dispoNowEtat(fin) {
+  var now = new Date(), today = iso(now), sn = slotNow(), mo = S.mc[today.slice(0, 7)], avant = mo ? mo[today] : undefined;
+  if (mo) { var m = (avant || new Array(49).join('0')).split(''); for (var i = sn; i < fin; i++) m[i] = '1'; mo[today] = m.join(''); }
+  return { today: today, sn: sn, mo: mo, avant: avant };
+}
 function cptMasque(m) { var c = { '1': 0, '2': 0, '3': 0, '4': 0 }; if (m) for (var i = 0; i < m.length; i++) if (c[m[i]] !== undefined) c[m[i]] += 24 / m.length; return c; }
 function resumeJour(m) {
   var c = cptMasque(m), o = c['2'] + c['3'], max = Math.max(c['1'], o, c['4']);
@@ -362,11 +405,11 @@ function viewGlobal() {
 function loadJour() {
   api('getGlobal', S.gd, S.gc).then(function (list) {
     var now = new Date(), isToday = S.gd === iso(now), hn = now.getHours(), sn = slotNow();
-    var cnt = []; for (var h = 0; h < 24; h++) cnt.push(list.filter(function (a) { return a.masque[2 * h] === '1' && a.masque[2 * h + 1] === '1'; }).length);
+    var cnt = []; for (var h = 0; h < 24; h++) cnt.push(list.filter(function (a) { return /[123]/.test(a.masque[2 * h]) && /[123]/.test(a.masque[2 * h + 1]); }).length);
     var hd = '<div class="strip hd">' + cnt.map(function (_, i) { return '<i>' + i + '</i>'; }).join('') + '</div>';
     var html = '<div class="card"><div class="mnav"><button class="ib" data-act="gj" data-d="-1">‹</button><b>' + longDate(S.gd) + '</b><button class="ib" data-act="gj" data-d="1">›</button></div>' +
-      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles (vert) par heure pleine</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
-      '<p class="hint">Un pilote est compté sur une heure s\'il est disponible les deux demi-heures (détail à la demi-heure dans les barres ci-dessous).</p><p class="hint">' + (cnt.every(function (n) { return n > 0; }) ? '✅ 24h/24 couvert' : '⚠️ ' + cnt.filter(function (n) { return n === 0; }).length + ' heure(s) sans pilote') + '</p></div>';
+      '<input type="date" id="gdate" value="' + S.gd + '"><h3 style="margin-top:12px">Pilotes disponibles (vert et orange) par heure pleine</h3>' + hd + '<div class="strip cnt">' + cnt.map(function (n, i) { return '<i class="' + (n ? 'p' : '') + (isToday && i === hn ? ' now' : '') + '">' + n + '</i>'; }).join('') + '</div>' +
+      '<p class="hint">Un pilote est compté sur une heure s\'il est disponible (vert) ou en astreinte / garde CIS (orange) les deux demi-heures (détail à la demi-heure dans les barres ci-dessous).</p><p class="hint">' + (cnt.every(function (n) { return n > 0; }) ? '✅ 24h/24 couvert' : '⚠️ ' + cnt.filter(function (n) { return n === 0; }).length + ' heure(s) sans pilote') + '</p></div>';
     html += '<div class="card"><h3>Détail par agent (' + list.length + ')</h3>';
     if (!list.length) html += '<p class="hint">Aucun agent.</p>';
     list.forEach(function (a) {
@@ -397,10 +440,10 @@ function loadAnnee() {
 function viewAlertes() {
   var resp = S.me.role === 'RESPONSABLE', h = '';
   if (resp) {
-    h += '<div class="card"><h3>🚨 Lancer une alerte</h3><label>Destinataires</label><select id="al-centre"><option value="TOUS">Tous les centres</option>' + S.centres.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' +
+    h += '<div id="al-now"></div><div class="card"><h3>🚨 Lancer une alerte</h3><label>Destinataires</label><select id="al-centre"><option value="TOUS">Tous les centres</option>' + S.centres.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<label>Message</label><textarea id="al-msg" placeholder="Ex. : Recherche télépilote disponible immédiatement – feu de forêt secteur Nord"></textarea>' +
       '<div class="check"><input type="checkbox" id="al-push" checked><label for="al-push" style="margin:0;color:inherit">🔔 Notification push</label></div><div class="check"><input type="checkbox" id="al-mail"><label for="al-mail" style="margin:0;color:inherit">✉️ E-mail (en complément)</label></div><p class="hint" style="margin:0 0 10px">Le texte transite par OneSignal (et par e-mail si coché) : évitez adresses précises et identités.</p>' +
-      '<button class="btn primary big" data-act="alSend">🚨 Envoyer l\'alerte</button></div><div id="al-now"></div>';
+      '<button class="btn primary big" data-act="alSend">🚨 Envoyer l\'alerte</button></div>';
   }
   $('#view').innerHTML = h + '<div id="al-list"><p class="hint center">Chargement…</p></div>';
   loadAlertes();
@@ -409,8 +452,9 @@ function loadAlertes() {
   api('getAlertes').then(function (r) {
     var resp = S.me.role === 'RESPONSABLE', box = $('#al-now');
     if (box) {
-      box.innerHTML = '<div class="card"><h3>🟢 Disponibles maintenant (' + r.dispoMaintenant.length + ')</h3>' + (r.dispoMaintenant.length ? r.dispoMaintenant.map(function (a) { return '<div class="li" style="cursor:default"><span>' + esc(a.nom) + '<small>' + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') : '<p class="hint">Aucun pilote n\'a déclaré de disponibilité sur l\'heure en cours.</p>') + '</div>' +
-        (r.particuliersMaintenant && r.particuliersMaintenant.length ? '<div class="card"><h3>🟠 En astreinte / garde CIS maintenant (' + r.particuliersMaintenant.length + ')</h3>' + r.particuliersMaintenant.map(function (a) { return '<div class="li" style="cursor:default"><span>' + esc(a.nom) + '<small>' + esc(a.statut) + ' · ' + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') + '</div>' : '');
+      var tous = (r.dispoMaintenant || []).map(function (a) { a.d = 1; return a; }).concat((r.particuliersMaintenant || []).map(function (a) { a.d = 2; return a; }));
+      box.innerHTML = '<div class="card"><h3>Disponibles maintenant (' + tous.length + ')</h3><p class="hint" style="margin:0 0 6px"><span class="dot d1"></span>Disponible &nbsp; <span class="dot d2"></span>Astreinte / garde CIS</p>' +
+        (tous.length ? tous.map(function (a) { return '<div class="li" style="cursor:default"><span><span class="dot d' + a.d + '"></span>' + esc(a.nom) + '<small>' + (a.statut ? esc(a.statut) + ' · ' : '') + esc(a.centre) + '</small></span>' + fmtTel(a.tel) + '</div>'; }).join('') : '<p class="hint">Aucun pilote n\'a déclaré de disponibilité sur l\'heure en cours.</p>') + '</div>';
     }
     var h = '<h2>Alertes récentes</h2>';
     if (!r.alertes.length) h += '<div class="card"><p class="hint">Aucune alerte.</p></div>';
@@ -693,7 +737,24 @@ var ACT = {
   retry: function () { hideRetry(); if (S.me) go(S.tab); else location.reload(); },
   closeSheet: closeSheet,
   mois: function (t) { var d = +t.getAttribute('data-d'); S.dm.m += d; if (S.dm.m < 0) { S.dm.m = 11; S.dm.y--; } if (S.dm.m > 11) { S.dm.m = 0; S.dm.y++; } loadMois(); },
-  ceSoir: function () { guard(function () { return api('appliquerPlage', { date: iso(new Date()), debut: 19, fin: 6, statut: '1', repeter: false }).then(function () { toast('✅ Ajouté : ce soir 19h → demain 6h'); if (S.tab === 'dispos') loadMois(); }); }); },
+  dispoNow: function () {
+    var sn = slotNow(), op = '';
+    for (var k = sn + 1; k <= 48; k++) op += '<option value="' + k + '"' + (k === 48 ? ' selected' : '') + '>' + (k === 48 ? 'minuit (24h)' : sl(k)) + '</option>';
+    openSheet('<h2>⚡ Dispo immédiate</h2><p class="hint">Vous serez <b>disponible</b> à partir de maintenant (' + sl(sn) + ') jusqu\'à l\'heure choisie, aujourd\'hui.</p><label>Disponible jusqu\'à</label><select id="dn-fin">' + op + '</select>' +
+      '<div class="chips" style="margin-top:8px"><button class="chip" data-act="dnFin" data-k="' + Math.min(48, sn + 2) + '">+1 h</button><button class="chip" data-act="dnFin" data-k="' + Math.min(48, sn + 4) + '">+2 h</button><button class="chip" data-act="dnFin" data-k="' + Math.min(48, sn + 8) + '">+4 h</button><button class="chip" data-act="dnFin" data-k="48">Minuit</button></div>' +
+      '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="dnOk">Valider</button></div>');
+  },
+  dnFin: function (t) { var e = $('#dn-fin'); if (e) e.value = t.getAttribute('data-k'); },
+  dnOk: function () {
+    var fin = +val('dn-fin') || 48, sn = slotNow(); if (fin <= sn) fin = 48;
+    closeSheet();
+    var o = dispoNowEtat(fin);
+    if (S.tab === 'dispos') { if (S.dm && o.today.slice(0, 7) === mkey(S.dm.y, S.dm.m + 1)) drawMois(); drawEtat(); }
+    toast('✅ Disponible jusqu\'à ' + (fin === 48 ? 'minuit' : sl(fin)));
+    api('appliquerPlage', { date: o.today, debut: o.sn, fin: fin, pas: 30, statut: '1', repeter: false })
+      .then(function () { if (S.tab === 'dispos') loadMois(true); })
+      .catch(function (e) { if (o.mo) { if (o.avant === undefined) delete o.mo[o.today]; else o.mo[o.today] = o.avant; } if (S.tab === 'dispos') { drawMois(); drawEtat(); } fail(e); toast('⚠️ Non enregistré : vérifiez votre disponibilité du jour', true); });
+  },
   plage: function () { plageForm(38, 12, iso(new Date())); },
   conges: function () { var d = iso(new Date()); plageForm(0, 48, d, { statut: '4', rep: true, alljours: true, until: addDays(d, 6), titre: 'Congés / indisponibilité' }); },
   pall: function () { var bs = document.querySelectorAll('#pl-repbox .chip[data-j]'), tout = [].every.call(bs, function (b) { return b.classList.contains('on'); }); [].forEach.call(bs, function (b) { b.classList.toggle('on', !tout); }); updHint(); },
@@ -704,7 +765,7 @@ var ACT = {
     guard(function () {
       var rep = $('#pl-rep').checked, p = { date: val('pl-date'), pas: 30, debut: +val('pl-deb'), fin: +val('pl-fin'), statut: val('pl-st'), repeter: rep, jours: plJours(), jusqua: val('pl-until') };
       if (!p.date) { toast('Choisissez une date.', true); return; }
-      return api('appliquerPlage', p).then(function (r) { closeSheet(); toast('✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(); });
+      return api('appliquerPlage', p).then(function (r) { closeSheet(); toast('✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(true); });
     });
   },
   jour: function (t) { var d = t.getAttribute('data-date'); S.ed = { date: d, mask: (S.dmData[d] || new Array(49).join('0')).split('') }; openSheet(''); drawEditor(); },
@@ -748,8 +809,8 @@ var ACT = {
   edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 48; i++) { if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 38) m[i] = br; else if (p === 'matin' && i < 12) m[i] = br; } drawEditor(); },
   edSave: function () {
     var d = S.ed.date, m = S.ed.mask.join(''), avant = S.dmData[d];
-    S.dmData[d] = m; closeSheet(); drawMois(); toast('✅ Enregistré');
-    api('setMasqueJour', d, m).then(function () { try { localStorage.removeItem('dts_' + ckey('mois' + d.slice(0, 4) + '-' + Number(d.slice(5, 7)))); } catch (e) {} }).catch(function (e) { if (avant === undefined) delete S.dmData[d]; else S.dmData[d] = avant; drawMois(); fail(e); toast('⚠️ Enregistrement non confirmé : vérifiez le jour ' + d, true); });
+    S.dmData[d] = m; closeSheet(); drawMois(); drawEtat(); toast('✅ Enregistré');
+    api('setMasqueJour', d, m).then(function () { try { localStorage.removeItem('dts_' + ckey('mois' + d.slice(0, 4) + '-' + Number(d.slice(5, 7)))); } catch (e) {} }).catch(function (e) { if (avant === undefined) delete S.dmData[d]; else S.dmData[d] = avant; drawMois(); drawEtat(); fail(e); toast('⚠️ Enregistrement non confirmé : vérifiez le jour ' + d, true); });
   },
   gv: function (t) { S.gv = t.getAttribute('data-v'); viewGlobal(); },
   gj: function (t) { S.gd = addDays(S.gd, +t.getAttribute('data-d')); loadJour(); },
