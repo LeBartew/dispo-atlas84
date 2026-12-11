@@ -88,7 +88,7 @@ input[type=checkbox],input[type=radio]{width:auto}
 .dr{border-left:5px solid var(--ligne)}.dr.e-OK{border-left-color:var(--vert)}.dr.e-ATTENTION{border-left-color:var(--orange)}.dr.e-HS{border-left-color:var(--non)}
 .tag.or{background:color-mix(in srgb,var(--orange) 18%,var(--fond));border-color:var(--orange)}.tag.gr{color:var(--gris)}
 .jl{padding:9px 0;border-top:1px solid var(--ligne);font-size:14px}.jl:first-child{border-top:0}.jl small{color:var(--gris);display:block}
-.hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.hb.lock{opacity:.4;pointer-events:none;filter:grayscale(.4)}.hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
 .hb{border:1px solid var(--ligne);background:var(--fond);color:var(--txt);border-radius:9px;padding:11px 0;font:inherit;font-weight:600;cursor:pointer}
 .hb.on{background:var(--vert);border-color:var(--vert);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -339,21 +339,27 @@ function drawMois() {
 }
 var BROSSES = [['1', 'Disponible'], ['2', 'Astreinte'], ['3', 'Garde CIS'], ['4', 'Indisponible (congés)'], ['0', 'Effacer']];
 var LETTRE = { '2': 'A', '3': 'G', '4': '✕' };
+function slotLock(date, i) {
+  if (S.me && S.me.role === 'RESPONSABLE') return false;
+  var t = iso(new Date());
+  return date < t || (date === t && i < slotNow());
+}
 function drawEditor() {
-  var e = S.ed, br = S.brush || '1';
-  var h = '<h2>' + longDate(e.date) + '</h2><p class="hint">1. Choisissez un statut. 2. Touchez les créneaux concernés.</p><div class="tabs2"><button class="chip' + (S.step30 ? '' : ' on') + '" data-act="step" data-v="h">Par heure</button><button class="chip' + (S.step30 ? ' on' : '') + '" data-act="step" data-v="30">Par 30 min</button></div><div class="chips">' +
+  var e = S.ed, br = S.brush || '1', tout = [], nl = 0;
+  for (var q = 0; q < 48; q++) if (slotLock(e.date, q)) nl++;
+  var h = '<h2>' + longDate(e.date) + '</h2><p class="hint">1. Choisissez un statut. 2. Touchez les créneaux concernés.</p>' + (nl ? '<p class="hint">🔒 ' + (nl === 48 ? 'Ce jour est passé : il n\'est plus modifiable.' : 'Les créneaux déjà passés sont verrouillés (grisés).') + '</p>' : '') + '<div class="tabs2"><button class="chip' + (S.step30 ? '' : ' on') + '" data-act="step" data-v="h">Par heure</button><button class="chip' + (S.step30 ? ' on' : '') + '" data-act="step" data-v="30">Par 30 min</button></div><div class="chips">' +
     BROSSES.map(function (b) { return '<button class="chip brush' + (br === b[0] ? ' on' : '') + '" data-act="brush" data-b="' + b[0] + '"><i class="dot s' + b[0] + '"></i>' + b[1] + '</button>'; }).join('') + '</div><div class="hgrid' + (S.step30 ? ' g30' : '') + '">';
   if (S.step30) {
-    for (var i = 0; i < 48; i++) { var c = e.mask[i]; h += '<button class="hb s' + c + '" data-act="hr" data-h="' + i + '">' + sl(i) + (LETTRE[c] ? '<small>' + LETTRE[c] + '</small>' : '') + '</button>'; }
+    for (var i = 0; i < 48; i++) { var c = e.mask[i]; h += '<button class="hb s' + c + (slotLock(e.date, i) ? ' lock' : '') + '" data-act="hr" data-h="' + i + '">' + sl(i) + (LETTRE[c] ? '<small>' + LETTRE[c] + '</small>' : '') + '</button>'; }
   } else {
     for (var j = 0; j < 24; j++) {
       var a = e.mask[2 * j], b = e.mask[2 * j + 1];
-      if (a === b) h += '<button class="hb s' + a + '" data-act="hr" data-h="' + j + '">' + j + 'h' + (LETTRE[a] ? '<small>' + LETTRE[a] + '</small>' : '') + '</button>';
-      else h += '<button class="hb mx" style="background:linear-gradient(90deg,' + COL[a] + ' 50%,' + COL[b] + ' 50%)" data-act="hr" data-h="' + j + '">' + j + 'h<small>½</small></button>';
+      if (a === b) h += '<button class="hb s' + a + (slotLock(e.date, 2 * j) && slotLock(e.date, 2 * j + 1) ? ' lock' : '') + '" data-act="hr" data-h="' + j + '">' + j + 'h' + (LETTRE[a] ? '<small>' + LETTRE[a] + '</small>' : '') + '</button>';
+      else h += '<button class="hb mx' + (slotLock(e.date, 2 * j) && slotLock(e.date, 2 * j + 1) ? ' lock' : '') + '" style="background:linear-gradient(90deg,' + COL[a] + ' 50%,' + COL[b] + ' 50%)" data-act="hr" data-h="' + j + '">' + j + 'h<small>½</small></button>';
     }
   }
   h += '</div><p class="hint" style="margin:0 0 6px">Raccourcis (avec le statut choisi) :</p><div class="chips"><button class="chip" data-act="edp" data-p="all">Toute la journée</button><button class="chip" data-act="edp" data-p="soir">19h → minuit</button><button class="chip" data-act="edp" data-p="matin">minuit → 6h</button><button class="chip" data-act="edp" data-p="none">Tout effacer</button></div>' +
-    '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="edSave">Enregistrer</button></div>';
+    '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button>' + (nl === 48 ? '' : '<button class="btn primary" data-act="edSave">Enregistrer</button>') + '</div>';
   $('#sheet-c').innerHTML = h;
 }
 function plageForm(deb, fin, date, o) {
@@ -765,7 +771,7 @@ var ACT = {
     guard(function () {
       var rep = $('#pl-rep').checked, p = { date: val('pl-date'), pas: 30, debut: +val('pl-deb'), fin: +val('pl-fin'), statut: val('pl-st'), repeter: rep, jours: plJours(), jusqua: val('pl-until') };
       if (!p.date) { toast('Choisissez une date.', true); return; }
-      return api('appliquerPlage', p).then(function (r) { closeSheet(); toast('✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(true); });
+      return api('appliquerPlage', p).then(function (r) { closeSheet(); toast(r.ignores ? '✅ Enregistré · 🔒 ' + r.ignores + ' créneau(x) passé(s) non modifié(s)' : '✅ Enregistré (' + r.jours + ' jour' + (r.jours > 1 ? 's' : '') + ')'); if (S.tab === 'dispos') loadMois(true); });
     });
   },
   jour: function (t) { var d = t.getAttribute('data-date'); S.ed = { date: d, mask: (S.dmData[d] || new Array(49).join('0')).split('') }; openSheet(''); drawEditor(); },
@@ -801,16 +807,16 @@ var ACT = {
   pbDel: function (t) { var id = t.getAttribute('data-id'), d = S.drId; if (!confirm('Supprimer cette entrée du journal ?')) return; guard(function () { return api('supprimerSignalement', id).then(function () { return drReload(function () { drDetail(d); }); }); }); },
   step: function (t) { S.step30 = t.getAttribute('data-v') === '30'; drawEditor(); },
   hr: function (t) {
-    var i = +t.getAttribute('data-h'), br = S.brush || '1', m = S.ed.mask, idx = S.step30 ? [i] : [2 * i, 2 * i + 1];
+    var i = +t.getAttribute('data-h'), br = S.brush || '1', m = S.ed.mask, idx = (S.step30 ? [i] : [2 * i, 2 * i + 1]).filter(function (k) { return !slotLock(S.ed.date, k); }); if (!idx.length) return;
     var same = idx.every(function (k) { return m[k] === br; });
     idx.forEach(function (k) { m[k] = (br !== '0' && same) ? '0' : br; });
     drawEditor();
   },
-  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 48; i++) { if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 38) m[i] = br; else if (p === 'matin' && i < 12) m[i] = br; } drawEditor(); },
+  edp: function (t) { var p = t.getAttribute('data-p'), m = S.ed.mask, br = S.brush || '1'; for (var i = 0; i < 48; i++) { if (slotLock(S.ed.date, i)) continue; if (p === 'all') m[i] = br; else if (p === 'none') m[i] = '0'; else if (p === 'soir' && i >= 38) m[i] = br; else if (p === 'matin' && i < 12) m[i] = br; } drawEditor(); },
   edSave: function () {
     var d = S.ed.date, m = S.ed.mask.join(''), avant = S.dmData[d];
     S.dmData[d] = m; closeSheet(); drawMois(); drawEtat(); toast('✅ Enregistré');
-    api('setMasqueJour', d, m).then(function () { try { localStorage.removeItem('dts_' + ckey('mois' + d.slice(0, 4) + '-' + Number(d.slice(5, 7)))); } catch (e) {} }).catch(function (e) { if (avant === undefined) delete S.dmData[d]; else S.dmData[d] = avant; drawMois(); drawEtat(); fail(e); toast('⚠️ Enregistrement non confirmé : vérifiez le jour ' + d, true); });
+    api('setMasqueJour', d, m).then(function (r) { if (r && r.ignores) { toast('🔒 Créneaux passés non modifiés', true); loadMois(true); } try { localStorage.removeItem('dts_' + ckey('mois' + d.slice(0, 4) + '-' + Number(d.slice(5, 7)))); } catch (e) {} }).catch(function (e) { if (avant === undefined) delete S.dmData[d]; else S.dmData[d] = avant; drawMois(); drawEtat(); fail(e); toast('⚠️ Enregistrement non confirmé : vérifiez le jour ' + d, true); });
   },
   gv: function (t) { S.gv = t.getAttribute('data-v'); viewGlobal(); },
   gj: function (t) { S.gd = addDays(S.gd, +t.getAttribute('data-d')); loadJour(); },
