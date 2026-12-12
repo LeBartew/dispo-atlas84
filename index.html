@@ -115,7 +115,7 @@ a{color:var(--rouge)}
 .al{border-left:6px solid var(--ligne)}.al.open{border-left-color:var(--non)}
 .al-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--gris);margin-bottom:6px}
 .al-msg{font-size:18px;font-weight:600;margin:4px 0 12px;white-space:pre-wrap}
-.rep{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card.al.focus{box-shadow:0 0 0 3px var(--orange);animation:fo 2.5s ease-out}@keyframes fo{from{box-shadow:0 0 0 8px var(--orange)}}.rep{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.rep .btn{padding:10px 4px;font-size:13px;line-height:1.2}.btn.heure{background:var(--orange);border-color:var(--orange);color:#fff;opacity:.75}.tag.wa{background:color-mix(in srgb,var(--orange) 22%,transparent);color:inherit}
 .rep .btn{padding:18px 8px;font-size:17px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--fond);border:1px solid var(--ligne);margin:2px 4px 2px 0}
 .tag.ok{background:var(--vert-bg);color:var(--vert);border-color:var(--vert)}.tag.ko{background:var(--non-bg);color:var(--non);border-color:var(--non)}
@@ -239,10 +239,19 @@ function start() {
     tabs.filter(function (t) { return bas.indexOf(t[0]) >= 0; }).map(function (t) { return '<button data-act="tab" data-tab="' + t[0] + '" id="nv-' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'alertes' ? '<em class="bdg" id="bdg" hidden></em>' : '') + '</button>'; }).join('') + '</nav>';
   api('getCentres').then(function (c) { S.centres = c; }).catch(function () {});
   S.touched = false;
-  go(location.hash === '#alertes' ? 'alertes' : 'dispos'); // affichage immédiat, sans attendre le serveur
+  var hm = /^#alertes(?:-(\w+))?$/.exec(location.hash); if (hm && hm[1]) S.focusAl = hm[1];
+  go(hm ? 'alertes' : 'dispos'); // affichage immédiat, sans attendre le serveur
+  repRapide();
   api('compteurAlertes').then(function (n) { S.nbAl = n; setBadge(n); if (n > 0 && S.tab === 'dispos' && !S.touched) go('alertes'); }).catch(function () {});
   os(function (OS) { return OS.login(S.me.id); });
   startTimers();
+}
+function repRapide() { // bouton de la notification push : #rep-OUI-<id> / #rep-NON-<id>
+  var m = /^#rep-(OUI|NON|HEURE)-(\w+)$/.exec(location.hash); if (!m || !S.me) return;
+  var r = m[1], id = m[2];
+  try { history.replaceState(null, '', location.pathname + location.search + '#alertes'); } catch (e) {}
+  S.focusAl = id; if (S.tab !== 'alertes') go('alertes');
+  api('repondre', id, r).then(function () { toast(r === 'OUI' ? '✅ Réponse envoyée : dispo immédiate' : '⛔ Réponse envoyée : indispo'); loadAlertes(); poll(); }).catch(function (e) { fail(e); loadAlertes(); });
 }
 function go(tab) {
   hideRetry();
@@ -266,6 +275,7 @@ function poll() {
 function startTimers() { stopTimers(); etT = setInterval(function () { if (!document.hidden) drawEtat(); }, 30000); pollT = setInterval(poll, 20000); alT = setInterval(function () { if (S.tab === 'alertes' && !document.hidden && $('#sheet').hidden) loadAlertes(); }, 20000); }
 function stopTimers() { clearInterval(pollT); clearInterval(alT); clearInterval(etT); }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { poll(); drawEtat(); } });
+window.addEventListener('hashchange', function () { repRapide(); var m = /^#alertes-(\w+)$/.exec(location.hash); if (m && S.me) { S.focusAl = m[1]; go('alertes'); } });
 
 /* ---------- Mes disponibilités ---------- */
 function viewDispos() {
@@ -443,6 +453,7 @@ function loadAnnee() {
 }
 
 /* ---------- Alertes ---------- */
+function repLib(r) { return r === 'OUI' ? 'Dispo immédiate' : r === 'HEURE' ? 'Dispo dans l\'heure' : 'Indispo'; }
 function viewAlertes() {
   var resp = S.me.role === 'RESPONSABLE', h = '';
   if (resp) {
@@ -466,20 +477,21 @@ function loadAlertes() {
     if (!r.alertes.length) h += '<div class="card"><p class="hint">Aucune alerte.</p></div>';
     r.alertes.forEach(function (a) {
       var ouv = a.statut === 'OUVERTE';
-      h += '<div class="card al ' + (ouv ? 'open' : '') + '"><div class="al-top"><span>' + esc(a.par) + ' · ' + (a.centre === 'TOUS' ? 'Tous centres' : esc(a.centre)) + '</span><span>' + esc(a.creeLe.slice(8, 10) + '/' + a.creeLe.slice(5, 7) + ' ' + a.creeLe.slice(11)) + (ouv ? '' : ' · clôturée') + '</span></div><div class="al-msg">' + esc(a.message) + '</div>';
+      h += '<div class="card al ' + (ouv ? 'open' : '') + '" data-aid="' + esc(a.id) + '"><div class="al-top"><span>' + esc(a.par) + ' · ' + (a.centre === 'TOUS' ? 'Tous centres' : esc(a.centre)) + '</span><span>' + esc(a.creeLe.slice(8, 10) + '/' + a.creeLe.slice(5, 7) + ' ' + a.creeLe.slice(11)) + (ouv ? '' : ' · clôturée') + '</span></div><div class="al-msg">' + esc(a.message) + '</div>';
       if (ouv && !a.moi) {
-        h += '<div class="rep"><button class="btn oui ' + (a.maReponse === 'OUI' ? 'sel' : '') + '" data-act="rep" data-id="' + esc(a.id) + '" data-r="OUI">✅ Disponible</button><button class="btn non ' + (a.maReponse === 'NON' ? 'sel' : '') + '" data-act="rep" data-id="' + esc(a.id) + '" data-r="NON">⛔ Non disponible</button></div>';
-        if (a.maReponse) h += '<p class="hint center">Votre réponse : <b>' + (a.maReponse === 'OUI' ? 'Disponible' : 'Non disponible') + '</b> (modifiable)</p>';
-      } else if (!ouv && a.maReponse) h += '<p class="hint">Votre réponse : ' + (a.maReponse === 'OUI' ? 'Disponible' : 'Non disponible') + '</p>';
+        h += '<div class="rep">' + [['OUI', 'oui', '✅ Dispo immédiate'], ['HEURE', 'heure', '🕐 Dispo dans l\'heure'], ['NON', 'non', '⛔ Indispo']].map(function (b) { return '<button class="btn ' + b[1] + ' ' + (a.maReponse === b[0] ? 'sel' : '') + '" data-act="rep" data-id="' + esc(a.id) + '" data-r="' + b[0] + '">' + b[2] + '</button>'; }).join('') + '</div>';
+        if (a.maReponse) h += '<p class="hint center">Votre réponse : <b>' + repLib(a.maReponse) + '</b> (modifiable)</p>';
+      } else if (!ouv && a.maReponse) h += '<p class="hint">Votre réponse : ' + repLib(a.maReponse) + '</p>';
       if (resp && a.reponses) {
-        var oui = a.reponses.filter(function (x) { return x.reponse === 'OUI'; }), non = a.reponses.filter(function (x) { return x.reponse !== 'OUI'; });
-        h += '<p class="hint"><b>' + oui.length + '</b> disponible(s) · <b>' + non.length + '</b> non disponible(s) · ' + a.reponses.length + ' réponse(s) sur ' + Math.max(0, a.cibles - 1) + ' sollicité(s)</p>';
-        h += oui.map(function (x) { return '<span class="tag ok">✅ ' + esc(x.nom) + (x.tel ? ' · ' + fmtTel(x.tel) : '') + '</span>'; }).join('') + non.map(function (x) { return '<span class="tag ko">⛔ ' + esc(x.nom) + '</span>'; }).join('');
+        var oui = a.reponses.filter(function (x) { return x.reponse === 'OUI'; }), hr = a.reponses.filter(function (x) { return x.reponse === 'HEURE'; }), non = a.reponses.filter(function (x) { return x.reponse === 'NON'; });
+        h += '<p class="hint"><b>' + oui.length + '</b> immédiate(s) · <b>' + hr.length + '</b> dans l\'heure · <b>' + non.length + '</b> indispo · ' + a.reponses.length + ' réponse(s) sur ' + Math.max(0, a.cibles - 1) + ' sollicité(s)</p>';
+        h += oui.map(function (x) { return '<span class="tag ok">✅ ' + esc(x.nom) + (x.tel ? ' · ' + fmtTel(x.tel) : '') + '</span>'; }).join('') + hr.map(function (x) { return '<span class="tag wa">🕐 ' + esc(x.nom) + (x.tel ? ' · ' + fmtTel(x.tel) : '') + '</span>'; }).join('') + non.map(function (x) { return '<span class="tag ko">⛔ ' + esc(x.nom) + '</span>'; }).join('');
         if (ouv) h += '<p></p><button class="btn small" data-act="alClose" data-id="' + esc(a.id) + '">Clôturer l\'alerte</button>';
       }
       h += '</div>';
     });
     var l = $('#al-list'); if (l) l.innerHTML = h;
+    if (S.focusAl) { var fc = document.querySelector('.card.al[data-aid="' + S.focusAl + '"]'); if (fc) { fc.classList.add('focus'); if (S.focusDone !== S.focusAl) { fc.scrollIntoView({ block: 'center' }); S.focusDone = S.focusAl; var fid = S.focusAl; setTimeout(function () { if (S.focusAl === fid) S.focusAl = null; }, 5000); } try { history.replaceState(null, '', location.pathname + location.search + '#alertes'); } catch (e) {} } }
   }).catch(fail);
 }
 
@@ -827,7 +839,7 @@ var ACT = {
     if (!confirm('Envoyer cette alerte d\'intervention immédiate ?')) return;
     guard(function () { return api('creerAlerte', { centre: val('al-centre'), message: msg, push: $('#al-push').checked, mail: $('#al-mail').checked }).then(function (r) { $('#al-msg').value = ''; toast('🚨 Alerte enregistrée · ' + r.push + (r.mails ? ' · ' + r.mails + ' e-mail(s)' : ''), $('#al-push').checked && !r.pushOk); loadAlertes(); }); });
   },
-  rep: function (t) { var id = t.getAttribute('data-id'), r = t.getAttribute('data-r'); guard(function () { return api('repondre', id, r).then(function () { toast(r === 'OUI' ? '✅ Réponse envoyée : disponible' : '⛔ Réponse envoyée : non disponible'); loadAlertes(); poll(); }); }); },
+  rep: function (t) { var id = t.getAttribute('data-id'), r = t.getAttribute('data-r'); guard(function () { return api('repondre', id, r).then(function () { toast(r === 'OUI' ? '✅ Réponse envoyée : dispo immédiate' : r === 'HEURE' ? '🕐 Réponse envoyée : dispo dans l\'heure' : '⛔ Réponse envoyée : indispo'); loadAlertes(); poll(); }); }); },
   alClose: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Clôturer cette alerte ?')) return; guard(function () { return api('cloturerAlerte', id).then(function () { toast('Alerte clôturée'); loadAlertes(); }); }); },
   pinSave: function () { guard(function () { return api('changerPin', val('pn-old'), val('pn-new')).then(function (r) { S.token = r.token; ls('token', r.token); $('#pn-old').value = ''; $('#pn-new').value = ''; toast('✅ Code PIN modifié'); }); }); },
   ctNew: function () { ctForm(null); },
