@@ -43,7 +43,7 @@ label{display:block;font-size:13px;color:var(--gris);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--ligne);border-radius:10px;background:var(--fond);color:var(--txt)}
 textarea{min-height:90px;resize:vertical}
 input[type=checkbox],input[type=radio]{width:auto}
-.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.row.between{justify-content:space-between;align-items:center}.row.between>*{flex:0 0 auto}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 .check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--txt);margin:10px 0}
 .btn{font:inherit;font-weight:600;border:1px solid var(--ligne);background:var(--carte);color:var(--txt);border-radius:12px;padding:12px 14px;cursor:pointer}
 .btn.big{width:100%;padding:15px;font-size:16px}
@@ -115,6 +115,10 @@ a{color:var(--rouge)}
 .al{border-left:6px solid var(--ligne)}.al.open{border-left-color:var(--non)}
 .al-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--gris);margin-bottom:6px}
 .al-msg{font-size:18px;font-weight:600;margin:4px 0 12px;white-space:pre-wrap}
+.met-v{border-radius:14px;padding:14px;color:#fff;font-weight:700}.met-v ul{margin:6px 0 0;padding-left:18px;font-weight:500}.met-v.n0{background:var(--vert)}.met-v.n1{background:var(--orange)}.met-v.n2{background:var(--non)}
+.met-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.met-t{border-left:5px solid var(--vert);background:var(--carte);border:1px solid var(--ligne);border-left:5px solid var(--vert);border-radius:10px;padding:8px 10px}.met-t.n1{border-left-color:var(--orange)}.met-t.n2{border-left-color:var(--non)}.met-t b{display:block;font-size:20px}.met-t small{color:var(--gris);display:block}
+.kpbar{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:6px}.kpbar i{flex:1;border-radius:3px 3px 0 0;min-width:0}
+.met-h{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.met-h>div{flex:0 0 60px;text-align:center;border-radius:10px;padding:6px 2px;font-size:12px;color:#fff}.met-h>.n0{background:var(--vert)}.met-h>.n1{background:var(--orange)}.met-h>.n2{background:var(--non)}
 .card.al.focus{box-shadow:0 0 0 3px var(--orange);animation:fo 2.5s ease-out}@keyframes fo{from{box-shadow:0 0 0 8px var(--orange)}}.rep{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.rep .btn{padding:10px 4px;font-size:13px;line-height:1.2}.btn.heure{background:var(--orange);border-color:var(--orange);color:#fff;opacity:.75}.tag.wa{background:color-mix(in srgb,var(--orange) 22%,transparent);color:inherit}
 .rep .btn{padding:18px 8px;font-size:17px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--fond);border:1px solid var(--ligne);margin:2px 4px 2px 0}
@@ -230,7 +234,7 @@ function showLogin() {
 }
 function logout() { purgeCache(); ls('token', null); stopTimers(); os(function (OS) { return OS.logout(); }); showLogin(); }
 function start() {
-  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['rapport', '📝', 'Rapport'], ['drones', '🚁', 'Drones'], ['fiche', '👤', 'Fiche']];
+  var tabs = [['dispos', '📅', 'Mes dispos'], ['global', '🗂️', 'Global'], ['alertes', '🚨', 'Alertes'], ['annuaire', '📞', 'Annuaire'], ['rapport', '📝', 'Rapport'], ['drones', '🚁', 'Drones'], ['meteo', '🌦️', 'Météo'], ['fiche', '👤', 'Fiche']];
   if (S.me.role === 'RESPONSABLE') tabs.push(['gestion', '⚙️', 'Gestion']);
   var bas = ['dispos', 'global', 'alertes', 'annuaire', 'rapport'];
   $('#app').innerHTML = '<header><div class="hl"><button class="hmenu" data-act="menu" aria-label="Menu" aria-expanded="false">☰<em class="bdg bh" id="bdg-h" hidden></em></button><img src="icons/logo.png" alt="" width="34" height="34" style="border-radius:50%;margin-right:8px"><b>ATLAS84</b></div><small>' + esc(S.me.grade + ' ' + S.me.nom) + '<br>' + esc(S.me.centre) + (S.me.role === 'RESPONSABLE' ? ' · Resp.' : '') + '</small></header>' +
@@ -260,7 +264,7 @@ function go(tab) {
   [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.classList.toggle('on', b.id === 'nv-' + tab); });
   [].forEach.call(document.querySelectorAll('.mi[data-tab]'), function (b) { b.classList.toggle('on', b.id === 'mn-' + tab); });
   window.scrollTo(0, 0);
-  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, rapport: viewRapport, drones: viewDrones, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
+  ({ dispos: viewDispos, global: viewGlobal, alertes: viewAlertes, annuaire: viewAnnuaire, rapport: viewRapport, drones: viewDrones, meteo: viewMeteo, fiche: function () { viewFiche(''); }, gestion: viewGestion })[tab]();
 }
 var pollT = null, alT = null, etT = null;
 function setBadge(n) { ['bdg', 'bdg-h', 'bdg-m'].forEach(function (id) { var b = document.getElementById(id); if (!b) return; b.hidden = !(n > 0); b.textContent = n; }); }
@@ -496,6 +500,89 @@ function loadAlertes() {
 }
 
 /* ---------- Annuaire ---------- */
+/* ===== Météo Vaucluse (drone) ===== */
+var MET = { vent: [32, 43], pluie: [0.1, 1], vis: [3000, 1000], tmpO: [5, 35], tmpR: [0, 40], cape: [800, 1500], kp: [4, 5], ecart: 2 }; // seuils indicatifs (km/h, mm/h, m, °C, J/kg, Kp)
+function metU() { var u = S.metU || ls('metunit'); return u === 'ms' || u === 'kt' ? u : 'kmh'; }
+function wv(v) { if (v === null || v === undefined) return '–'; var u = metU(); return u === 'ms' ? (v / 3.6).toFixed(1) : u === 'kt' ? String(Math.round(v / 1.852)) : String(Math.round(v)); }
+function wu() { var u = metU(); return u === 'ms' ? 'm/s' : u === 'kt' ? 'kt' : 'km/h'; }
+function metCode(c) { return c === 0 ? '☀️' : c === 1 ? '🌤️' : c === 2 ? '⛅' : c === 3 ? '☁️' : (c === 45 || c === 48) ? '🌫️' : (c >= 51 && c <= 57) ? '🌦️' : ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) ? '🌧️' : ((c >= 71 && c <= 77) || c === 85 || c === 86) ? '🌨️' : c >= 95 ? '⛈️' : '☁️'; }
+function metNow() { // 'YYYY-MM-DDTHH' en heure de Paris + décalage Paris/UTC (ms)
+  var d = new Date(), k;
+  try {
+    var p = {}; new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+    k = p.year + '-' + p.month + '-' + p.day + 'T' + p.hour;
+    return { k: k, off: Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - d.getTime() + d.getUTCSeconds() * 1000 };
+  } catch (e) { return { k: iso(d) + 'T' + ('0' + d.getHours()).slice(-2), off: -d.getTimezoneOffset() * 60000 }; }
+}
+function metKpAt(kp, ms) { var s = ms / 1000, r = null; (kp || []).forEach(function (x) { if (x.t <= s && s < x.t + 10800) r = x; }); return r; }
+function metEval(L, i, kp, off) { // niveau 0 vert / 1 orange / 2 rouge + raisons
+  var n = 0, r = [];
+  function add(l, txt) { if (l > n) n = l; if (l) r.push(txt); }
+  var raf = L.wind_gusts_10m[i], v120 = L.wind_speed_120m[i], pl = L.precipitation[i], vis = L.visibility[i], t = L.temperature_2m[i], cape = L.cape[i], code = L.weather_code[i], td = L.dew_point_2m[i];
+  var vm = Math.max(raf || 0, v120 || 0);
+  add(vm >= MET.vent[1] ? 2 : vm >= MET.vent[0] ? 1 : 0, 'Vent fort : rafales ' + wv(raf || 0) + ' ' + wu() + ', ' + wv(v120 || 0) + ' ' + wu() + ' à 120 m');
+  add(pl >= MET.pluie[1] ? 2 : pl >= MET.pluie[0] ? 1 : 0, 'Précipitations ' + pl + ' mm/h');
+  if (vis !== null) add(vis < MET.vis[1] ? 2 : vis < MET.vis[0] ? 1 : 0, 'Visibilité ' + (vis >= 1000 ? (vis / 1000).toFixed(1) + ' km' : Math.round(vis) + ' m'));
+  add(t <= MET.tmpR[0] || t >= MET.tmpR[1] ? 2 : t < MET.tmpO[0] || t > MET.tmpO[1] ? 1 : 0, 'Température ' + t + ' °C (batteries / givre)');
+  add(code >= 95 || cape >= MET.cape[1] ? 2 : cape >= MET.cape[0] ? 1 : 0, code >= 95 ? 'Orage' : 'Risque orageux (CAPE ' + Math.round(cape) + ')');
+  if (td !== null && t !== null && t - td < MET.ecart && t < 6) add(1, 'Brouillard / givre possible (point de rosée proche)');
+  var k = metKpAt(kp, Date.parse(L.t[i] + ':00Z') - off);
+  if (k) add(k.kp >= MET.kp[1] ? 2 : k.kp >= MET.kp[0] ? 1 : 0, 'Indice Kp ' + k.kp.toFixed(1) + ' (GNSS / boussole)');
+  return { n: n, r: r };
+}
+function viewMeteo() {
+  $('#view').innerHTML = '<div id="met-c"><p class="hint center">Chargement de la météo…</p></div>';
+  swr('met', function () { return api('getMeteo'); }, function (d) { S.met = d; if (S.tab === 'meteo' && $('#met-c')) drawMeteo(); }).catch(fail);
+}
+function drawMeteo() {
+  var D = S.met; if (!D || !D.lieux) return;
+  var id = S.metL || ls('metlieu') || 'avignon', L = D.lieux.filter(function (x) { return x.id === id; })[0] || D.lieux[0];
+  var nw = metNow(), i0 = Math.max(0, L.t.indexOf(nw.k + ':00'));
+  var ev = function (i) { return metEval(L, i, D.kp, nw.off); };
+  var now = ev(i0), pire = now.n, pi = i0;
+  for (var j = i0; j < Math.min(L.t.length, i0 + 3); j++) { var e = ev(j); if (e.n > pire) { pire = e.n; pi = j; } }
+  var titres = ['🟢 Conditions favorables', '🟠 Prudence', '🔴 Vol déconseillé'];
+  var h = '<div class="row between" style="flex-wrap:wrap"><b>Vaucluse · ' + esc(L.nom) + (L.elev ? ' (' + L.elev + ' m)' : '') + '</b><button class="chip" data-act="metRef">↻ Actualiser</button></div>' +
+    '<p class="hint">Mis à jour à ' + esc((D.maj || '').slice(-5)) + (D.perime ? ' · ⚠️ données en cache (service momentanément injoignable)' : '') + '</p>';
+  h += '<div class="chips" style="margin-bottom:6px"><span class="hint" style="align-self:center">Vent :</span>' + [['kmh', 'km/h'], ['ms', 'm/s'], ['kt', 'nœuds']].map(function (u) { return '<button class="chip' + (metU() === u[0] ? ' on' : '') + '" data-act="metUnit" data-u="' + u[0] + '">' + u[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="chips" style="margin-bottom:10px">' + D.lieux.map(function (x) { return '<button class="chip' + (x.id === L.id ? ' on' : '') + '" data-act="metLieu" data-id="' + esc(x.id) + '">' + esc(x.nom) + '</button>'; }).join('') + '</div>';
+  h += '<div class="met-v n' + now.n + '"><div style="font-size:18px">' + titres[now.n] + ' maintenant</div>' +
+    (now.r.length ? '<ul>' + now.r.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div style="font-weight:400">Aucun seuil dépassé (vent, pluie, visibilité, température, orage, Kp).</div>') +
+    (pire > now.n ? '<div style="font-weight:400;margin-top:6px">⚠️ Dégradation prévue vers ' + L.t[pi].slice(11, 13) + ' h (' + titres[pire].slice(3).toLowerCase() + ').</div>' : '') + '</div>';
+  var q = function (v, u, d) { return v === null || v === undefined ? '–' : (d ? v.toFixed(d) : Math.round(v)) + u; }, lvl = function (v, o, r, inv) { return v === null ? 0 : inv ? (v < r ? 2 : v < o ? 1 : 0) : (v >= r ? 2 : v >= o ? 1 : 0); };
+  var vis = L.visibility[i0], kk = metKpAt(D.kp, Date.now());
+  var tile = function (n, lab, val, sub) { return '<div class="met-t n' + n + '"><small>' + lab + '</small><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+  h += '<div class="met-g" style="margin-top:12px">' +
+    tile(lvl(L.wind_gusts_10m[i0], MET.vent[0], MET.vent[1]), 'Rafales (10 m)', wv(L.wind_gusts_10m[i0]) + ' ' + wu()) +
+    tile(lvl(L.wind_speed_10m[i0], MET.vent[0], MET.vent[1]), 'Vent moyen (10 m)', wv(L.wind_speed_10m[i0]) + ' ' + wu()) +
+    tile(lvl(L.wind_speed_120m[i0], MET.vent[0], MET.vent[1]), 'Vent à 120 m', wv(L.wind_speed_120m[i0]) + ' ' + wu(), 'altitude de vol max.') +
+    tile(vis === null ? 0 : lvl(vis, MET.vis[0], MET.vis[1], true), 'Visibilité', vis === null ? '–' : vis >= 1000 ? (vis / 1000).toFixed(1) + ' km' : Math.round(vis) + ' m') +
+    tile(lvl(L.precipitation[i0], MET.pluie[0], MET.pluie[1]), 'Précipitations', q(L.precipitation[i0], ' mm/h', 1), 'probabilité ' + q(L.precipitation_probability[i0], ' %')) +
+    tile((L.temperature_2m[i0] <= MET.tmpR[0] || L.temperature_2m[i0] >= MET.tmpR[1]) ? 2 : (L.temperature_2m[i0] < MET.tmpO[0] || L.temperature_2m[i0] > MET.tmpO[1]) ? 1 : 0, 'Température', q(L.temperature_2m[i0], ' °C', 1), 'humidité ' + q(L.relative_humidity_2m[i0], ' %')) +
+    tile(lvl(L.cape[i0], MET.cape[0], MET.cape[1]), 'Risque orageux', L.cape[i0] >= MET.cape[1] ? 'Élevé' : L.cape[i0] >= MET.cape[0] ? 'Moyen' : 'Faible', 'CAPE ' + q(L.cape[i0], ' J/kg')) +
+    tile(lvl(L.cloud_cover[i0], 101, 101), 'Nuages', q(L.cloud_cover[i0], ' %'), 'point de rosée ' + q(L.dew_point_2m[i0], ' °C', 1)) + '</div>';
+  // Kp
+  var kps = (D.kp || []).filter(function (x) { return x.t >= Date.now() / 1000 - 6 * 3600; }), mx24 = 0, mx72 = 0;
+  kps.forEach(function (x) { if (x.t >= Date.now() / 1000 - 3 * 3600 && x.t < Date.now() / 1000 + 24 * 3600) mx24 = Math.max(mx24, x.kp); mx72 = Math.max(mx72, x.kp); });
+  var kn = function (v) { return v >= MET.kp[1] ? 2 : v >= MET.kp[0] ? 1 : 0; }, kc = ['var(--vert)', 'var(--orange)', 'var(--non)'];
+  h += '<div class="card" style="margin-top:12px"><b>🧲 Indice Kp (activité géomagnétique)</b>';
+  if (!kps.length) h += '<p class="hint">Indice Kp indisponible pour le moment.</p>';
+  else {
+    h += '<div class="met-g" style="margin:8px 0">' + tile(kk ? kn(kk.kp) : 0, 'Kp actuel', kk ? kk.kp.toFixed(1) : '–', kk ? (kk.o === 'o' ? 'observé' : kk.o === 'e' ? 'estimé' : 'prévu') : '') + tile(kn(mx24), 'Max. 24 h', mx24.toFixed(1), 'max. 72 h : ' + mx72.toFixed(1)) + '</div>';
+    h += '<div class="kpbar">' + kps.map(function (x) { var d = new Date(x.t * 1000 + nw.off); return '<i title="Kp ' + x.kp.toFixed(1) + '" style="height:' + Math.max(6, x.kp / 9 * 100) + '%;background:' + kc[kn(x.kp)] + ';opacity:' + (x.o === 'p' ? .65 : 1) + '"></i>'; }).join('') + '</div>' +
+      '<div class="row between hint"><span>passé</span><span>→ 72 h (barres claires = prévision)</span></div>';
+  }
+  h += '<p class="hint">Kp 0-3 : calme. <b>Kp 4</b> : agité, précision GNSS et boussole pouvant se dégrader. <b>Kp ≥ 5</b> : orage géomagnétique, risque de perte de GNSS / dérive du compas : vol déconseillé hors nécessité, vérifier satellites et compas avant décollage.</p></div>';
+  // 24 h
+  h += '<div class="card"><b>🕐 Prochaines 24 h</b><div class="met-h" style="margin-top:8px">';
+  for (var k2 = i0; k2 < Math.min(L.t.length, i0 + 24); k2++) { var e2 = ev(k2); h += '<div class="n' + e2.n + '"><b>' + L.t[k2].slice(11, 13) + ' h</b><div style="font-size:20px">' + metCode(L.weather_code[k2]) + '</div>' + q(L.temperature_2m[k2], '°') + '<br>💨 ' + wv(L.wind_gusts_10m[k2]) + '<br>' + (L.precipitation[k2] > 0 ? '💧 ' + L.precipitation[k2] : '&nbsp;') + '</div>'; }
+  h += '</div><p class="hint">💨 rafales en ' + wu() + ' · 💧 pluie en mm/h · couleur = niveau de vol (vent, pluie, visibilité, température, orage, Kp).</p></div>';
+  var jr = L.jours && L.jours[0]; if (jr) h += '<div class="card"><b>🌅 Soleil</b><p>Lever <b>' + esc((jr.lever || '').slice(11)) + '</b> · coucher <b>' + esc((jr.coucher || '').slice(11)) + '</b> <span class="hint">(fin du jour : prévoir le retour avant)</span></p></div>';
+  h += '<div class="card"><b>🔗 Pour aller plus loin</b><p><a href="https://vigilance.meteofrance.fr/fr/vaucluse" target="_blank" rel="noopener">Vigilance Météo-France Vaucluse</a><br><a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener">Indice Kp (NOAA SWPC)</a></p>' +
+    '<p class="hint">Seuils indicatifs (vent ≥ ' + wv(MET.vent[0]) + ' ' + wu() + ' prudence, ≥ ' + wv(MET.vent[1]) + ' ' + wu() + ' déconseillé…) à adapter aux limites de chaque drone. Sources : Open-Meteo, NOAA SWPC. Outil d\'aide : la décision de vol reste celle du télépilote (vigilances, NOTAM, zones de vol).</p></div>';
+  $('#met-c').innerHTML = h;
+}
+
 function viewAnnuaire() {
   var resp = S.me.role === 'RESPONSABLE';
   $('#view').innerHTML = (resp ? '<button class="btn primary big" data-act="ctNew">＋ Ajouter un numéro</button><p></p>' : '') +
@@ -762,6 +849,9 @@ var ACT = {
       '<div class="chips" style="margin-top:8px"><button class="chip" data-act="dnFin" data-k="' + Math.min(48, sn + 2) + '">+1 h</button><button class="chip" data-act="dnFin" data-k="' + Math.min(48, sn + 4) + '">+2 h</button><button class="chip" data-act="dnFin" data-k="' + Math.min(48, sn + 8) + '">+4 h</button><button class="chip" data-act="dnFin" data-k="48">Minuit</button></div>' +
       '<p></p><div class="row"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn primary" data-act="dnOk">Valider</button></div>');
   },
+  metLieu: function (t) { S.metL = t.getAttribute('data-id'); ls('metlieu', S.metL); drawMeteo(); },
+  metUnit: function (t) { S.metU = t.getAttribute('data-u'); ls('metunit', S.metU); drawMeteo(); },
+  metRef: function () { api('getMeteo').then(function (d) { S.met = d; drawMeteo(); toast('Météo actualisée'); }).catch(fail); },
   dnFin: function (t) { var e = $('#dn-fin'); if (e) e.value = t.getAttribute('data-k'); },
   dnOk: function () {
     var fin = +val('dn-fin') || 48, sn = slotNow(); if (fin <= sn) fin = 48;
