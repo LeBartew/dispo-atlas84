@@ -693,6 +693,7 @@ function drVols(id) { return (S.dr.vols || []).filter(function (v) { return v.dr
 function drTotal(id) { return drVols(id).reduce(function (a, v) { return a + v.minutes; }, 0); }
 function drById(id) { return (S.dr.drones || []).filter(function (d) { return d.id === id; })[0]; }
 function drBat(id) { return (S.dr.batteries || []).filter(function (b) { return b.droneId === id; }); }
+function drRad(id) { return (S.dr.radios || []).filter(function (r) { return r.droneId === id; }); }
 function drJour(id) { return (S.dr.journal || []).filter(function (j) { return j.droneId === id; }); }
 function viewDrones() {
   $('#view').innerHTML = '<p class="hint center">Chargement…</p>';
@@ -702,18 +703,23 @@ function drReload(then) { return api('getDrones').then(function (r) { S.dr = r; 
 function drawDrones() {
   var D = S.dr.drones || [], ouv = (S.dr.journal || []).filter(function (j) { return j.statut === 'OUVERT'; }).length;
   var nOK = D.filter(function (d) { return d.etat === 'OK'; }).length, nMaj = D.filter(function (d) { return d.fwInstalle && d.fwDerniere && d.fwInstalle !== d.fwDerniere; }).length;
-  var stock = (S.dr.batteries || []).filter(function (b) { return !b.droneId; });
+  var stock = (S.dr.batteries || []).filter(function (b) { return !b.droneId; }), stockR = (S.dr.radios || []).filter(function (r) { return !r.droneId; });
   var h = '<div class="card"><h2>🚁 Drones</h2><div class="stats"><div class="stat"><b>' + nOK + '/' + D.length + '</b><span>en service</span></div><div class="stat"><b style="color:' + (ouv ? 'var(--orange)' : 'inherit') + '">' + ouv + '</b><span>signalement(s) ouvert(s)</span></div></div>' +
     (nMaj ? '<p class="hint">🟠 ' + nMaj + ' drone(s) avec mise à jour de firmware à faire.</p>' : '') +
     (isResp() ? '<p></p><button class="btn big" data-act="drNew">＋ Ajouter un drone</button>' : '') + '</div>';
   D.forEach(function (d) {
     var e = ETAT_D[d.etat] || ETAT_D.OK, nb = drBat(d.id).length, no = drJour(d.id).filter(function (j) { return j.statut === 'OUVERT'; }).length;
     h += '<div class="card dr e-' + esc(d.etat) + '" data-act="drOpen" data-id="' + esc(d.id) + '" style="cursor:pointer"><div class="nm" style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">' + esc(d.nom) + '</b><span class="tag ' + e[1] + '">' + e[0] + '</span></div>' +
-      (d.idUas ? '<div class="hint" style="margin:2px 0 6px">' + esc(d.idUas.toUpperCase()) + '</div>' : '') + '<div>' + fwBadge(d) + revBadge(d) + '</div><p class="hint">⏱ ' + fm(drTotal(d.id)) + ' de vol · 🔋 ' + nb + ' batterie(s)' + (no ? ' · <b style="color:var(--orange)">' + no + ' signalement(s) ouvert(s)</b>' : '') + '</p></div>';
+      (d.idUas ? '<div class="hint" style="margin:2px 0 6px">' + esc(d.idUas.toUpperCase()) + '</div>' : '') + '<div>' + fwBadge(d) + revBadge(d) + '</div><p class="hint">⏱ ' + fm(drTotal(d.id)) + ' de vol · 🔋 ' + nb + ' batterie(s) · 📻 ' + drRad(d.id).length + ' radio(s)' + (no ? ' · <b style="color:var(--orange)">' + no + ' signalement(s) ouvert(s)</b>' : '') + '</p></div>';
   });
   if (!D.length) h += '<div class="card"><p class="hint">Aucun drone enregistré.</p></div>';
   if (stock.length) h += '<div class="card"><h3>🔋 Batteries non affectées (' + stock.length + ')</h3>' + stock.map(function (b) { return batLine(b); }).join('') + '</div>';
+  if (stockR.length) h += '<div class="card"><h3>📻 Radiocommandes non affectées (' + stockR.length + ')</h3>' + stockR.map(function (r) { return radLine(r); }).join('') + '</div>';
   $('#view').innerHTML = h;
+}
+function radLine(r) {
+  var e = ETAT_B[r.etat] || ETAT_B.OK;
+  return '<div class="li"' + (isResp() ? ' data-act="radEdit" data-id="' + esc(r.id) + '"' : ' style="cursor:default"') + '><span><b>' + esc(r.modele || 'Radiocommande') + '</b><small>N° ' + esc(r.serie) + (r.note ? ' · ' + esc(r.note) : '') + '</small><span>' + fwBadge(r) + '</span></span><span class="tag ' + e[1] + '">' + e[0] + '</span></div>';
 }
 function batLine(b) {
   var e = ETAT_B[b.etat] || ETAT_B.OK;
@@ -722,14 +728,16 @@ function batLine(b) {
 function drDetail(id) {
   var d = drById(id); if (!d) { closeSheet(); return; }
   S.drId = id;
-  var e = ETAT_D[d.etat] || ETAT_D.OK, bats = drBat(id), jr = drJour(id), vols = drVols(id), R = isResp();
+  var e = ETAT_D[d.etat] || ETAT_D.OK, bats = drBat(id), rads = drRad(id), jr = drJour(id), vols = drVols(id), R = isResp();
   var h = '<h2>🚁 ' + esc(d.nom) + '</h2><p><span class="tag ' + e[1] + '">' + e[0] + '</span></p>' +
     (d.idUas || d.ns ? '<p class="hint" style="margin:0 0 8px">' + (d.idUas ? 'Identité : <b>' + esc(d.idUas.toUpperCase()) + '</b>' : '') + (d.idUas && d.ns ? '<br>' : '') + (d.ns ? 'N° de série : <b>' + esc(d.ns) + '</b>' : '') + '</p>' : '') +
     '<div class="card" style="box-shadow:none;padding:12px;background:var(--fond)"><h3>Firmware</h3><div>' + fwBadge(d) + '</div>' +
     '<p class="hint">Installé : <b>' + esc(d.fwInstalle || '—') + '</b> · Dernière version : <b>' + esc(d.fwDerniere || '—') + '</b>' + (d.fwVerifLe ? '<br>Vérifié à jour le ' + fdate(d.fwVerifLe) : '') + '</p>' +
     (R ? '<p></p><button class="btn big" data-act="drVerif" data-id="' + esc(id) + '">✔ Vérifié à jour</button>' : '') + '</div>' +
     '<p>' + revBadge(d) + '</p>' + (d.note ? '<p class="hint">' + esc(d.note) + '</p>' : '') +
-    '<h3>🔋 Batteries (' + bats.length + ')</h3>' + (bats.length ? bats.map(batLine).join('') : '<p class="hint">Aucune batterie affectée.</p>') +
+    '<h3>📻 Radiocommande(s) (' + rads.length + ')</h3>' + (rads.length ? rads.map(radLine).join('') : '<p class="hint">Aucune radiocommande affectée.</p>') +
+    (R ? '<p></p><button class="btn big" data-act="radNew" data-drone="' + esc(id) + '">＋ Ajouter une radiocommande</button>' : '') +
+    '<h3 style="margin-top:16px">🔋 Batteries (' + bats.length + ')</h3>' + (bats.length ? bats.map(batLine).join('') : '<p class="hint">Aucune batterie affectée.</p>') +
     (R ? '<p></p><button class="btn big" data-act="batNew" data-drone="' + esc(id) + '">＋ Ajouter une batterie</button>' : '') +
     '<h3 style="margin-top:16px">⏱ Heures de vol · total ' + fm(drTotal(id)) + '</h3>' +
     (vols.length ? vols.slice(0, 15).map(function (v) {
@@ -754,6 +762,18 @@ function drForm(d) {
     '<label>Prochaine révision (facultatif)</label><input type="date" id="dr-rev" value="' + esc(d.revision) + '"><label>Note (facultatif)</label><input id="dr-note" value="' + esc(d.note) + '" maxlength="200">' +
     '<p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(d.id || '') + '">Annuler</button><button class="btn primary" data-act="drSave" data-id="' + esc(d.id || '') + '">Enregistrer</button></div>' +
     (d.id ? '<p></p><button class="btn big" data-act="drDel" data-id="' + esc(d.id) + '" style="color:var(--non)">Supprimer ce drone</button>' : ''));
+}
+function radForm(r, droneId) {
+  r = r || {};
+  var cur = r.id ? r.droneId : (droneId || '');
+  openSheet('<h2>' + (r.id ? 'Modifier la radiocommande' : 'Nouvelle radiocommande') + '</h2><label>Modèle</label><input id="rd-mod" list="rd-mods" value="' + esc(r.modele) + '" maxlength="40" placeholder="ex. DJI RC Plus 2"><datalist id="rd-mods"><option value="DJI RC Plus 2"><option value="DJI RC Plus"><option value="DJI RC Pro"><option value="DJI RC 2"><option value="DJI RC-N1"><option value="DJI RC-N2"><option value="DJI Smart Controller"><option value="DJI RC Motion 3"></datalist>' +
+    '<label>Numéro de série</label><input id="rd-serie" value="' + esc(r.serie) + '" maxlength="40" autocomplete="off">' +
+    '<div class="row"><div><label>Firmware installé</label><input id="rd-fwi" value="' + esc(r.fwInstalle) + '" placeholder="ex. 02.01.0702"></div><div><label>Dernière version</label><input id="rd-fwd" value="' + esc(r.fwDerniere) + '" placeholder="ex. 02.01.0702"></div></div>' +
+    '<p class="hint">Identiques : « à jour ». Le bouton « Vérifié à jour » les aligne.</p>' +
+    '<label>Drone attitré</label><select id="rd-drone"><option value="">— En stock (aucun) —</option>' + (S.dr.drones || []).map(function (d) { return '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.nom) + '</option>'; }).join('') + '</select>' +
+    '<label>État</label><select id="rd-etat">' + selOpts(ETAT_B, r.etat || 'OK') + '</select><label>Note (facultatif)</label><input id="rd-note" value="' + esc(r.note) + '" maxlength="120">' +
+    '<p></p><div class="row"><button class="btn" data-act="drBack" data-id="' + esc(cur) + '">Annuler</button><button class="btn primary" data-act="radSave" data-id="' + esc(r.id || '') + '">Enregistrer</button></div>' +
+    (r.id ? '<p></p><button class="btn big" data-act="radVerif" data-id="' + esc(r.id) + '">✔ Vérifié à jour</button><p></p><button class="btn big" data-act="radDel" data-id="' + esc(r.id) + '" style="color:var(--non)">Supprimer cette radiocommande</button>' : ''));
 }
 function batForm(b, droneId) {
   b = b || {};
@@ -885,8 +905,16 @@ var ACT = {
     var id = t.getAttribute('data-id');
     guard(function () { return api('enregistrerDrone', { id: id, nom: val('dr-nom'), idUas: val('dr-uas'), ns: val('dr-ns'), etat: val('dr-etat'), fwInstalle: val('dr-fwi'), fwDerniere: val('dr-fwd'), revision: val('dr-rev'), note: val('dr-note') }).then(function (r) { toast('✅ Drone enregistré'); return drReload(function () { drDetail(r.id); }); }); });
   },
-  drDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer ce drone ? Ses batteries seront remises en stock.')) return; guard(function () { return api('supprimerDrone', id).then(function () { closeSheet(); toast('Drone supprimé'); return drReload(); }); }); },
+  drDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer ce drone ? Ses batteries et radiocommandes seront remises en stock.')) return; guard(function () { return api('supprimerDrone', id).then(function () { closeSheet(); toast('Drone supprimé'); return drReload(); }); }); },
   drVerif: function (t) { var id = t.getAttribute('data-id'); guard(function () { return api('verifierFirmware', id).then(function () { toast('✅ Firmware marqué à jour'); return drReload(function () { drDetail(id); }); }); }); },
+  radNew: function (t) { radForm(null, t.getAttribute('data-drone')); },
+  radEdit: function (t) { var id = t.getAttribute('data-id'); radForm((S.dr.radios || []).filter(function (r) { return r.id === id; })[0]); },
+  radSave: function (t) {
+    var id = t.getAttribute('data-id'), dr = val('rd-drone');
+    guard(function () { return api('enregistrerRadio', { id: id, modele: val('rd-mod'), serie: val('rd-serie'), fwInstalle: val('rd-fwi'), fwDerniere: val('rd-fwd'), droneId: dr, etat: val('rd-etat'), note: val('rd-note') }).then(function () { toast('✅ Radiocommande enregistrée'); return drReload(function () { if (dr) drDetail(dr); else closeSheet(); }); }); });
+  },
+  radVerif: function (t) { var id = t.getAttribute('data-id'), r = (S.dr.radios || []).filter(function (x) { return x.id === id; })[0]; guard(function () { return api('verifierFirmwareRadio', id).then(function () { toast('✅ Firmware de la radio marqué à jour'); return drReload(function () { if (r && r.droneId) drDetail(r.droneId); else closeSheet(); }); }); }); },
+  radDel: function (t) { var id = t.getAttribute('data-id'); if (!confirm('Supprimer cette radiocommande ?')) return; guard(function () { return api('supprimerRadio', id).then(function () { closeSheet(); toast('Radiocommande supprimée'); return drReload(); }); }); },
   batNew: function (t) { batForm(null, t.getAttribute('data-drone')); },
   batEdit: function (t) { var id = t.getAttribute('data-id'); batForm((S.dr.batteries || []).filter(function (b) { return b.id === id; })[0]); },
   batSave: function (t) {
